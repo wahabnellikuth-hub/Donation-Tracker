@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import {
   HeartHandshake,
   Home,
@@ -45,6 +45,24 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
   isPreview = false,
 }) => {
   const { settings, banner, sections, translations } = bundle;
+  const tapCountRef = useRef(0);
+  const tapTimerRef = useRef<number | null>(null);
+
+  const handleLogoTap = () => {
+    if (isPreview) return;
+    tapCountRef.current += 1;
+    if (tapTimerRef.current) {
+      window.clearTimeout(tapTimerRef.current);
+    }
+    if (tapCountRef.current >= 5) {
+      tapCountRef.current = 0;
+      window.location.assign('/admin.html');
+      return;
+    }
+    tapTimerRef.current = window.setTimeout(() => {
+      tapCountRef.current = 0;
+    }, 2000);
+  };
 
   const t = (key: string, fallbackMl: string, fallbackEn: string) => {
     const entry = translations[key];
@@ -670,7 +688,10 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80 shadow-xs">
         <div className="max-w-6xl mx-auto px-3 sm:px-6 h-15 sm:h-16 flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <div
+              onClick={handleLogoTap}
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-xs select-none"
+            >
               <Home className="w-5 h-5" />
             </div>
             <div className="min-w-0">
