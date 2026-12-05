@@ -670,7 +670,10 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
             style={{ backgroundColor: sec.backgroundColor, color: sec.textColor }}
           >
             <div className="max-w-5xl mx-auto text-center space-y-1.5">
-              <p className="font-bold text-base sm:text-lg">
+              <p
+                onClick={handleLogoTap}
+                className="font-bold text-base sm:text-lg select-none"
+              >
                 <strong>{footerTitle}</strong>
               </p>
               <p className="text-xs sm:text-sm opacity-85">{footerAddress}</p>
@@ -695,68 +698,35 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
         lang === 'ml' ? 'lang-ml' : 'lang-en'
       }`}
     >
-      {/* Top Malayalam-friendly Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80 shadow-xs">
-        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-15 sm:h-16 flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div
-              onClick={handleLogoTap}
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-xs select-none"
-            >
-              <Home className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="font-extrabold text-[15px] sm:text-base text-stone-900 truncate leading-snug">
-                {t('project_title', projectInfo.titleMl, projectInfo.titleEn)}
-              </p>
-              <p className="text-xs text-emerald-700 font-semibold leading-tight">
-                {t('live_update_badge', 'തത്സമയ വിവരങ്ങൾ', 'Live Updates')} • {totals.pct}%
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={scrollToDonate}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3 sm:px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-extrabold text-xs sm:text-sm shadow-xs transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
-            >
-              <HeartHandshake className="w-4 h-4 shrink-0" />
-              <span>{t('donate_button', 'സംഭാവന നൽകാം', 'Donate Now')}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Quick Jump Navigation */}
-        {orderedVisibleSections.some(
-          (s) =>
-            s.sectionKey === 'collection_progress' ||
-            s.sectionKey === 'live_materials' ||
-            s.sectionKey === 'contributor_list'
-        ) && (
-          <nav
-            aria-label="Quick sections"
-            className="sm:hidden border-t border-stone-100 px-3 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar bg-stone-50/80"
-          >
-            {orderedVisibleSections
-              .filter(
-                (s) =>
-                  s.sectionKey !== 'hero_banner' &&
-                  s.sectionKey !== 'footer' &&
-                  s.sectionKey !== 'donate_whatsapp'
-              )
-              .map((s) => (
-                <a
-                  key={s.sectionKey}
-                  href={`#section-${s.sectionKey}`}
-                  className="shrink-0 px-3 py-1.5 rounded-full bg-white border border-stone-200 text-xs font-bold text-stone-700 active:bg-emerald-50"
-                >
-                  {lang === 'ml' ? s.titleMl : s.titleEn}
-                </a>
-              ))}
-          </nav>
-        )}
-      </header>
+      {/* Mobile Quick Jump Navigation (no top logo or project name header) */}
+      {orderedVisibleSections.some(
+        (s) =>
+          s.sectionKey === 'collection_progress' ||
+          s.sectionKey === 'live_materials' ||
+          s.sectionKey === 'contributor_list'
+      ) && (
+        <nav
+          aria-label="Quick sections"
+          className="sm:hidden sticky top-0 z-40 border-b border-stone-200/80 px-3 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar bg-white/95 backdrop-blur-md"
+        >
+          {orderedVisibleSections
+            .filter(
+              (s) =>
+                s.sectionKey !== 'hero_banner' &&
+                s.sectionKey !== 'footer' &&
+                s.sectionKey !== 'donate_whatsapp'
+            )
+            .map((s) => (
+              <a
+                key={s.sectionKey}
+                href={`#section-${s.sectionKey}`}
+                className="shrink-0 px-3 py-1.5 rounded-full bg-stone-50 border border-stone-200 text-xs font-bold text-stone-700 active:bg-emerald-50"
+              >
+                {lang === 'ml' ? s.titleMl : s.titleEn}
+              </a>
+            ))}
+        </nav>
+      )}
 
       {/* Dynamic Sections in Admin-Configured Order */}
       <main className="flex-1">

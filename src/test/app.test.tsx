@@ -50,7 +50,7 @@ describe('Malayalam-friendly PublicViewer', () => {
   it('renders unified mixed viewer with Malayalam labels and load-based units without separate language windows', () => {
     const state = createInitialAppState();
 
-    render(
+    const { container } = render(
       <MemoryRouter>
         <PublicViewer
           bundle={state.published}
@@ -61,6 +61,8 @@ describe('Malayalam-friendly PublicViewer', () => {
         />
       </MemoryRouter>
     );
+
+    expect(container.querySelector('header')).toBeNull();
 
     expect(screen.getAllByText('ചുണ്ടമണ്ണ മഹല്ല് ഭവന നിർമ്മാണ പദ്ധതി').length).toBeGreaterThan(0);
     expect(screen.getAllByText('നമ്മുടെ കൂട്ടായ്മയിൽ ഒരു ഭവനം').length).toBeGreaterThan(0);
