@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-ml: 'Noto Sans Malayalam', 'Manjari', 'Malayalam Sangam MN', 'Kartika', 'Rachana', sans-serif;
+    --font-en: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: var(--font-ml);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Dedicated Malayalam rendering optimization across Android, iOS, and Desktop */
+.lang-ml {
+  font-family: var(--viewer-ml-font, 'Noto Sans Malayalam', 'Manjari', 'Malayalam Sangam MN', 'Kartika', sans-serif);
+  letter-spacing: 0 !important;
+  word-spacing: 0.02em;
+  line-height: 1.72;
+  font-feature-settings: "kern" 1, "liga" 1, "clig" 1;
+}
+
+.lang-ml h1,
+.lang-ml h2,
+.lang-ml h3,
+.lang-ml h4 {
+  letter-spacing: 0 !important;
+  line-height: 1.42;
+}
+
+.lang-en {
+  font-family: var(--font-en);
+  line-height: 1.6;
+}
+
+/* Striped progress bar animation */
+@keyframes progress-stripes {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 32px 0;
+  }
+}
+
+.progress-striped {
+  background-image: linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.22) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgba(255, 255, 255, 0.22) 50%,
+    rgba(255, 255, 255, 0.22) 75%,
+    transparent 75%,
+    transparent
+  );
+  background-size: 32px 32px;
+  animation: progress-stripes 1.2s linear infinite;
+}
+
+/* Hide scrollbars cleanly for swipe carousels while preserving touch drag */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

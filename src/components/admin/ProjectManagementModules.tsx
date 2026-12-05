@@ -1,0 +1,830 @@
+import React, { useState } from 'react';
+import { ArrowDown, ArrowUp, Plus, Save, Trash2 } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { Contributor, MaterialCategory, ProjectInfo } from '../../types/tracker';
+import { calcPercentage, formatCurrency } from '../../utils/formatters';
+
+const UNIT_PRESETS = [
+  'ലോഡ് (Load)',
+  'കിലോ (Kg)',
+  'ചാക്ക് (Bag)',
+  'എണ്ണം (Per Unit)',
+  'ച.അടി (Sq.Ft)',
+  'സെറ്റ് (Set)',
+  'ടിപ്പർ (Tipper)',
+  'യൂണിറ്റ് (Unit)',
+];
+
+export const ProjectInfoModule: React.FC = () => {
+  const { state, updateProjectInfo } = useApp();
+  const [form, setForm] = useState<ProjectInfo>(state.projectInfo);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await updateProjectInfo(form);
+  };
+
+  return (
+    <form onSubmit={handleSave} className="space-y-6">
+      <div className="bg-white rounded-2xl p-6 border border-stone-200 space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-extrabold text-stone-900">Project Information</h2>
+            <p className="text-xs text-stone-500">
+              Manage project title, target amount, location, and organizer contact details in
+              Malayalam, English, or mixed text.
+            </p>
+          </div>
+          <button
+            type="submit"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-xs"
+          >
+            <Save className="w-4 h-4" />
+            Save Project Info
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-bold text-stone-700 mb-1">
+              Project Title (Malayalam / English Mixed)
+            </label>
+            <input
+              type="text"
+              value={form.titleMl}
+              onChange={(e) =>
+                setForm({ ...form, titleMl: e.target.value, titleEn: e.target.value })
+              }
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm lang-ml"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-stone-700 mb-1">
+              Main Heading (Malayalam / English Mixed)
+            </label>
+            <input
+              type="text"
+              value={form.headingMl}
+              onChange={(e) =>
+                setForm({ ...form, headingMl: e.target.value, headingEn: e.target.value })
+              }
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm lang-ml"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-stone-700 mb-1">
+              Location (Malayalam / English Mixed)
+            </label>
+            <input
+              type="text"
+              value={form.locationMl}
+              onChange={(e) =>
+                setForm({ ...form, locationMl: e.target.value, locationEn: e.target.value })
+              }
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm lang-ml"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-stone-700 mb-1">
+              Committee / Organizer Name (Malayalam / English Mixed)
+            </label>
+            <input
+              type="text"
+              value={form.organizerNameMl}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  organizerNameMl: e.target.value,
+                  organizerNameEn: e.target.value,
+                })
+              }
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm lang-ml"
+            />
+          </div>
+        </div>
+
+        <div className="pt-4 border-t border-stone-200 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-bold text-stone-700 mb-1">
+              Overall Target Amount (₹)
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={form.targetAmount}
+              onChange={(e) => setForm({ ...form, targetAmount: Number(e.target.value) })}
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm font-bold"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-stone-700 mb-1">
+              Organizer Phone
+            </label>
+            <input
+              type="text"
+              value={form.organizerPhone}
+              onChange={(e) => setForm({ ...form, organizerPhone: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
+            />
+          </div>
+        </div>
+      </div>
+    </form>
+  );
+};
+
+export const MaterialCategoriesModule: React.FC = () => {
+  const { state, upsertCategory, deleteCategory, reorderCategories } = useApp();
+  const sorted = state.categories.slice().sort((a, b) => a.displayOrder - b.displayOrder);
+
+  const [editing, setEditing] = useState<MaterialCategory | null>(null);
+
+  const startNew = () => {
+    setEditing({
+      id: `cat-${Date.now()}`,
+      slug: `item-${Date.now()}`,
+      nameMl: '',
+      nameEn: '',
+      unitMl: 'ലോഡ് (Load)',
+      unitEn: 'ലോഡ് (Load)',
+      targetQty: 10,
+      collectedQty: 0,
+      hasUnitPrice: false,
+      unitPrice: 0,
+      estimatedBudget: 0,
+      collectedAmount: 0,
+      displayOrder: sorted.length + 1,
+      isActive: true,
+      icon: 'package',
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing) return;
+    await upsertCategory({
+      ...editing,
+      nameEn: editing.nameMl,
+      unitEn: editing.unitMl,
+      unitPrice: editing.hasUnitPrice === false ? 0 : editing.unitPrice,
+    });
+    setEditing(null);
+  };
+
+  const move = (idx: number, dir: -1 | 1) => {
+    const nextIdx = idx + dir;
+    if (nextIdx < 0 || nextIdx >= sorted.length) return;
+    const copy = sorted.slice();
+    const [item] = copy.splice(idx, 1);
+    copy.splice(nextIdx, 0, item);
+    reorderCategories(copy.map((c) => c.id));
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-extrabold text-stone-900">Material Categories</h2>
+          <p className="text-xs text-stone-500">
+            Add materials by Load, Kg, Bag, or Per Unit. Individual unit price is optional—ideal
+            for bricks, M-sand, or load-based donations.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={startNew}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"
+        >
+          <Plus className="w-4 h-4" />
+          Add Material Category
+        </button>
+      </div>
+
+      {editing && (
+        <form
+          onSubmit={handleSave}
+          className="bg-white rounded-2xl p-5 border-2 border-emerald-500 space-y-4 shadow-md"
+        >
+          <h3 className="font-bold text-sm text-stone-900">
+            {editing.nameMl ? `Edit ${editing.nameMl}` : 'New Material Category'}
+          </h3>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-stone-700 mb-1">
+                Category Name (Malayalam / English Mixed)
+              </label>
+              <input
+                required
+                placeholder="e.g. ചെങ്കല്ല് / Bricks or സിമന്റ് (Cement)"
+                value={editing.nameMl}
+                onChange={(e) =>
+                  setEditing({ ...editing, nameMl: e.target.value, nameEn: e.target.value })
+                }
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm lang-ml"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-stone-700 mb-1">
+                Unit (Load / Kg / Bag / Per Unit / Custom)
+              </label>
+              <input
+                required
+                list="unit-presets"
+                placeholder="e.g. ലോഡ് (Load), കിലോ (Kg), എണ്ണം"
+                value={editing.unitMl}
+                onChange={(e) =>
+                  setEditing({ ...editing, unitMl: e.target.value, unitEn: e.target.value })
+                }
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm lang-ml"
+              />
+              <datalist id="unit-presets">
+                {UNIT_PRESETS.map((u) => (
+                  <option key={u} value={u} />
+                ))}
+              </datalist>
+              <div className="flex flex-wrap gap-1 mt-1.5">
+                {['ലോഡ് (Load)', 'കിലോ (Kg)', 'ചാക്ക് (Bag)', 'എണ്ണം (Unit)'].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() =>
+                      setEditing({ ...editing, unitMl: preset, unitEn: preset })
+                    }
+                    className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                      editing.unitMl === preset
+                        ? 'bg-emerald-700 text-white border-emerald-700'
+                        : 'bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100'
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-stone-700 mb-1">Icon</label>
+              <select
+                value={editing.icon}
+                onChange={(e) => setEditing({ ...editing, icon: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
+              >
+                <option value="layers">Layers (Cement)</option>
+                <option value="wrench">Wrench (Steel)</option>
+                <option value="brick">Blocks (Bricks)</option>
+                <option value="truck">Truck (Load / Sand / Aggregate)</option>
+                <option value="home">Home (Roofing / Timber)</option>
+                <option value="zap">Zap (Electrical / Plumbing)</option>
+                <option value="coins">Coins (Cash Fund)</option>
+                <option value="package">Package (General)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-stone-700 mb-1">
+                Needed / Target Qty ({editing.unitMl || 'Unit'})
+              </label>
+              <input
+                type="number"
+                min={0}
+                step="any"
+                value={editing.targetQty}
+                onChange={(e) => {
+                  const targetQty = Number(e.target.value);
+                  setEditing({
+                    ...editing,
+                    targetQty,
+                    estimatedBudget:
+                      editing.hasUnitPrice !== false && editing.unitPrice > 0
+                        ? targetQty * editing.unitPrice
+                        : editing.estimatedBudget,
+                  });
+                }}
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-stone-700 mb-1">
+                Collected Qty ({editing.unitMl || 'Unit'})
+              </label>
+              <input
+                type="number"
+                min={0}
+                step="any"
+                value={editing.collectedQty}
+                onChange={(e) => {
+                  const collectedQty = Number(e.target.value);
+                  setEditing({
+                    ...editing,
+                    collectedQty,
+                    collectedAmount:
+                      editing.hasUnitPrice !== false && editing.unitPrice > 0
+                        ? collectedQty * editing.unitPrice
+                        : editing.collectedAmount,
+                  });
+                }}
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
+              />
+            </div>
+
+            <div className="flex flex-col justify-center">
+              <label className="inline-flex items-center gap-2 text-xs font-bold text-stone-800 cursor-pointer p-2.5 rounded-xl bg-stone-50 border border-stone-200">
+                <input
+                  type="checkbox"
+                  checked={editing.hasUnitPrice !== false}
+                  onChange={(e) => {
+                    const enabled = e.target.checked;
+                    setEditing({
+                      ...editing,
+                      hasUnitPrice: enabled,
+                      unitPrice: enabled ? editing.unitPrice : 0,
+                    });
+                  }}
+                  className="w-4 h-4 accent-emerald-700"
+                />
+                Has Individual Unit Price (per {editing.unitMl || 'unit'})
+              </label>
+            </div>
+
+            {editing.hasUnitPrice !== false && (
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">
+                  Unit Price (₹ per {editing.unitMl || 'unit'})
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={editing.unitPrice}
+                  onChange={(e) => {
+                    const unitPrice = Number(e.target.value);
+                    setEditing({
+                      ...editing,
+                      unitPrice,
+                      estimatedBudget: editing.targetQty * unitPrice,
+                      collectedAmount: editing.collectedQty * unitPrice,
+                    });
+                  }}
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-bold text-stone-700 mb-1">
+                Estimated Total Budget (₹ — optional)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={editing.estimatedBudget}
+                onChange={(e) =>
+                  setEditing({ ...editing, estimatedBudget: Number(e.target.value) })
+                }
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-stone-700 mb-1">
+                Collected Amount (₹ — optional)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={editing.collectedAmount}
+                onChange={(e) =>
+                  setEditing({ ...editing, collectedAmount: Number(e.target.value) })
+                }
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setEditing(null)}
+              className="px-4 py-2 rounded-xl border border-stone-300 text-xs font-bold text-stone-700"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold"
+            >
+              Save Category
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr className="bg-stone-50 border-b border-stone-200 text-xs text-stone-600">
+                <th className="py-3 px-4 font-bold">Order</th>
+                <th className="py-3 px-4 font-bold">Category</th>
+                <th className="py-3 px-4 font-bold">Progress</th>
+                <th className="py-3 px-4 font-bold">Budget / Unit Price</th>
+                <th className="py-3 px-4 font-bold">Status</th>
+                <th className="py-3 px-4 font-bold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {sorted.map((cat, idx) => (
+                <tr key={cat.id} className="hover:bg-stone-50">
+                  <td className="py-3 px-4">
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => move(idx, -1)}
+                        disabled={idx === 0}
+                        className="p-1 rounded hover:bg-stone-200 disabled:opacity-30"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => move(idx, 1)}
+                        disabled={idx === sorted.length - 1}
+                        className="p-1 rounded hover:bg-stone-200 disabled:opacity-30"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </td>
+                  <td className="py-3 px-4">
+                    <p className="font-bold text-stone-900 lang-ml">{cat.nameMl}</p>
+                  </td>
+                  <td className="py-3 px-4">
+                    <p className="font-semibold">
+                      {cat.collectedQty} / {cat.targetQty} {cat.unitMl}
+                    </p>
+                    <p className="text-xs text-emerald-700 font-bold">
+                      {calcPercentage(cat.collectedQty, cat.targetQty)}%
+                    </p>
+                  </td>
+                  <td className="py-3 px-4">
+                    {cat.collectedAmount > 0 || cat.estimatedBudget > 0 ? (
+                      <>
+                        <p className="font-bold text-emerald-700">
+                          {formatCurrency(cat.collectedAmount, 'indian', 'en')}
+                        </p>
+                        <p className="text-xs text-stone-500">
+                          Est: {formatCurrency(cat.estimatedBudget, 'indian', 'en')}
+                        </p>
+                      </>
+                    ) : (
+                      <span className="text-xs text-stone-500">Qty only (No unit price)</span>
+                    )}
+                  </td>
+                  <td className="py-3 px-4">
+                    <button
+                      type="button"
+                      onClick={() => upsertCategory({ ...cat, isActive: !cat.isActive })}
+                      className={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                        cat.isActive
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-stone-200 text-stone-600'
+                      }`}
+                    >
+                      {cat.isActive ? 'Active' : 'Inactive'}
+                    </button>
+                  </td>
+                  <td className="py-3 px-4 text-right space-x-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditing(cat)}
+                      className="text-xs font-bold text-emerald-700 hover:underline"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteCategory(cat.id)}
+                      className="text-xs font-bold text-red-600 hover:underline"
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const ContributorsModule: React.FC = () => {
+  const { state, upsertContributor, deleteContributor } = useApp();
+  const catMap = new Map(state.categories.map((c) => [c.id, c]));
+
+  const [editing, setEditing] = useState<Contributor | null>(null);
+
+  const startNew = () => {
+    setEditing({
+      id: `con-${Date.now()}`,
+      categoryId: state.categories[0]?.id ?? '',
+      contributorName: '',
+      isAnonymous: false,
+      quantity: 1,
+      amount: 0,
+      noteMl: '',
+      noteEn: '',
+      contributedAt: new Date().toISOString(),
+      isVerified: true,
+      createdAt: new Date().toISOString(),
+    });
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing) return;
+    await upsertContributor({
+      ...editing,
+      noteEn: editing.noteMl,
+    });
+    setEditing(null);
+  };
+
+  const selectedCat = editing ? catMap.get(editing.categoryId) : undefined;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-extrabold text-stone-900">Contributors</h2>
+          <p className="text-xs text-stone-500">
+            Record contributions in Malayalam, English, or mixed text with flexible units (Load /
+            Kg / Bag / Unit).
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={startNew}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"
+        >
+          <Plus className="w-4 h-4" />
+          Add Contributor
+        </button>
+      </div>
+
+      {editing && (
+        <form
+          onSubmit={handleSave}
+          className="bg-white rounded-2xl p-5 border-2 border-emerald-500 space-y-4 shadow-md"
+        >
+          <h3 className="font-bold text-sm">Contributor Details</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-stone-700 mb-1">
+                Donor Name (Malayalam / English)
+              </label>
+              <input
+                required
+                value={editing.contributorName}
+                onChange={(e) => setEditing({ ...editing, contributorName: e.target.value })}
+                placeholder="Name in Malayalam or English"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm lang-ml"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-stone-700 mb-1">Category</label>
+              <select
+                value={editing.categoryId}
+                onChange={(e) => setEditing({ ...editing, categoryId: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
+              >
+                {state.categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nameMl} ({c.unitMl})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-stone-700 mb-1">
+                Quantity ({selectedCat?.unitMl ?? 'Units'})
+              </label>
+              <input
+                type="number"
+                step="any"
+                min={0}
+                value={editing.quantity}
+                onChange={(e) => setEditing({ ...editing, quantity: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-stone-700 mb-1">
+                Amount (₹ — optional for material loads)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={editing.amount}
+                onChange={(e) => setEditing({ ...editing, amount: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-bold text-stone-700 mb-1">
+                Note (Optional — Malayalam / English Mixed)
+              </label>
+              <input
+                value={editing.noteMl}
+                onChange={(e) =>
+                  setEditing({ ...editing, noteMl: e.target.value, noteEn: e.target.value })
+                }
+                placeholder="e.g. 2 Load Bricks / 50 ചാക്ക് സിമന്റ്"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm lang-ml"
+              />
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-6 text-xs font-semibold">
+            <label className="inline-flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={editing.isAnonymous}
+                onChange={(e) => setEditing({ ...editing, isAnonymous: e.target.checked })}
+              />
+              Anonymous Contributor
+            </label>
+            <label className="inline-flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={editing.isVerified}
+                onChange={(e) => setEditing({ ...editing, isVerified: e.target.checked })}
+              />
+              Verified (Visible on Public Site)
+            </label>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setEditing(null)}
+              className="px-4 py-2 rounded-xl border border-stone-300 text-xs font-bold"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold"
+            >
+              Save Contributor
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr className="bg-stone-50 border-b border-stone-200 text-xs text-stone-600">
+                <th className="py-3 px-4 font-bold">Contributor</th>
+                <th className="py-3 px-4 font-bold">Category</th>
+                <th className="py-3 px-4 font-bold">Qty</th>
+                <th className="py-3 px-4 font-bold">Amount</th>
+                <th className="py-3 px-4 font-bold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {state.contributors.map((c) => {
+                const cat = catMap.get(c.categoryId);
+                return (
+                  <tr key={c.id} className="hover:bg-stone-50">
+                    <td className="py-3 px-4">
+                      <p className="font-bold text-stone-900 lang-ml">{c.contributorName}</p>
+                      <div className="flex items-center gap-2 text-xs text-stone-500">
+                        {c.isAnonymous && (
+                          <span className="px-2 py-0.5 rounded bg-stone-200 text-stone-700 font-semibold">
+                            Anonymous
+                          </span>
+                        )}
+                        {!c.isVerified && (
+                          <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">
+                            Pending
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="py-3 px-4 text-xs font-semibold text-stone-700 lang-ml">
+                      {cat ? cat.nameMl : '—'}
+                    </td>
+                    <td className="py-3 px-4">
+                      {c.quantity} {cat?.unitMl ?? ''}
+                    </td>
+                    <td className="py-3 px-4 font-bold text-emerald-700">
+                      {c.amount > 0 ? formatCurrency(c.amount, 'indian', 'en') : '—'}
+                    </td>
+                    <td className="py-3 px-4 text-right space-x-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditing(c)}
+                        className="text-xs font-bold text-emerald-700 hover:underline"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteContributor(c.id)}
+                        className="text-xs font-bold text-red-600 hover:underline inline-flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const CollectionSummaryModule: React.FC = () => {
+  const { state } = useApp();
+  const active = state.categories.filter((c) => c.isActive);
+  const totalEst = active.reduce((s, c) => s + c.estimatedBudget, 0);
+  const totalCol = active.reduce((s, c) => s + c.collectedAmount, 0);
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-lg font-extrabold text-stone-900">Collection Summary</h2>
+        <p className="text-xs text-stone-500">
+          Consolidated financial overview across all material categories.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-white rounded-2xl p-5 border border-stone-200">
+          <p className="text-xs font-semibold text-stone-500">Estimated Total Budget</p>
+          <p className="text-2xl font-extrabold text-stone-900 mt-1">
+            {formatCurrency(totalEst, 'indian', 'en')}
+          </p>
+        </div>
+        <div className="bg-white rounded-2xl p-5 border border-stone-200">
+          <p className="text-xs font-semibold text-stone-500">Total Collected</p>
+          <p className="text-2xl font-extrabold text-emerald-700 mt-1">
+            {formatCurrency(totalCol, 'indian', 'en')}
+          </p>
+        </div>
+        <div className="bg-white rounded-2xl p-5 border border-stone-200">
+          <p className="text-xs font-semibold text-stone-500">Remaining Needed</p>
+          <p className="text-2xl font-extrabold text-amber-700 mt-1">
+            {formatCurrency(Math.max(0, state.projectInfo.targetAmount - totalCol), 'indian', 'en')}
+          </p>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
+        <table className="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr className="bg-stone-50 border-b border-stone-200 text-xs text-stone-600">
+              <th className="py-3 px-4 font-bold">Category</th>
+              <th className="py-3 px-4 font-bold text-right">Estimated</th>
+              <th className="py-3 px-4 font-bold text-right">Collected</th>
+              <th className="py-3 px-4 font-bold text-right">Remaining</th>
+              <th className="py-3 px-4 font-bold text-right">%</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-stone-100">
+            {active.map((c) => (
+              <tr key={c.id}>
+                <td className="py-3 px-4 font-semibold lang-ml">{c.nameMl}</td>
+                <td className="py-3 px-4 text-right">
+                  {c.estimatedBudget > 0 ? formatCurrency(c.estimatedBudget, 'indian', 'en') : '—'}
+                </td>
+                <td className="py-3 px-4 text-right font-bold text-emerald-700">
+                  {c.collectedAmount > 0 ? formatCurrency(c.collectedAmount, 'indian', 'en') : '—'}
+                </td>
+                <td className="py-3 px-4 text-right text-amber-700">
+                  {c.estimatedBudget > 0
+                    ? formatCurrency(Math.max(0, c.estimatedBudget - c.collectedAmount), 'indian', 'en')
+                    : '—'}
+                </td>
+                <td className="py-3 px-4 text-right font-bold">
+                  {calcPercentage(c.collectedQty, c.targetQty)}%
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,386 @@
+import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { AdminDashboard } from '../components/admin/AdminDashboard';
+import { PublicViewer } from '../components/viewer/PublicViewer';
+import { AppProvider, useApp } from '../context/AppContext';
+import { createInitialAppState } from '../data/defaultState';
+import { loadLocalState } from '../services/dataService';
+import {
+  calcPercentage,
+  formatCurrency,
+  isBannerScheduleActive,
+} from '../utils/formatters';
+
+describe('Formatters & Banner Scheduling', () => {
+  it('formats Indian, Standard, and Compact currency accurately', () => {
+    expect(formatCurrency(150000, 'indian', 'en')).toBe('₹1,50,000');
+    expect(formatCurrency(150000, 'standard', 'en')).toBe('₹150,000');
+    expect(formatCurrency(150000, 'compact', 'ml')).toBe('₹1.50 ലക്ഷം');
+    expect(formatCurrency(150000, 'compact', 'en')).toBe('₹1.50 L');
+  });
+
+  it('computes safe bounded percentages', () => {
+    expect(calcPercentage(750000, 1500000)).toBe(50);
+    expect(calcPercentage(2000000, 1500000)).toBe(100);
+    expect(calcPercentage(100, 0)).toBe(0);
+  });
+
+  it('respects banner activation and schedule window', () => {
+    const state = createInitialAppState();
+    const banner = { ...state.published.banner };
+    expect(isBannerScheduleActive(banner, new Date('2026-12-05T12:00:00Z'))).toBe(true);
+
+    banner.scheduleEnabled = true;
+    banner.scheduleStart = '2026-12-06T00:00:00Z';
+    banner.scheduleEnd = '2026-12-10T00:00:00Z';
+    expect(isBannerScheduleActive(banner, new Date('2026-12-05T12:00:00Z'))).toBe(false);
+    expect(isBannerScheduleActive(banner, new Date('2026-12-07T12:00:00Z'))).toBe(true);
+
+    banner.isActive = false;
+    expect(isBannerScheduleActive(banner, new Date('2026-12-07T12:00:00Z'))).toBe(false);
+  });
+});
+
+describe('Malayalam-friendly PublicViewer', () => {
+  it('renders unified mixed viewer with Malayalam labels and load-based units without separate language windows', () => {
+    const state = createInitialAppState();
+
+    render(
+      <MemoryRouter>
+        <PublicViewer
+          bundle={state.published}
+          projectInfo={state.projectInfo}
+          categories={state.categories}
+          contributors={state.contributors}
+          lang="ml"
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getAllByText('ചുണ്ടമണ്ണ മഹല്ല് ഭവന നിർമ്മാണ പദ്ധതി').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('നമ്മുടെ കൂട്ടായ്മയിൽ ഒരു ഭവനം').length).toBeGreaterThan(0);
+    expect(screen.getByText('ആകെ ലക്ഷ്യം')).toBeInTheDocument();
+    expect(screen.getAllByText('ഇതുവരെ സമാഹരിച്ചത്').length).toBeGreaterThan(0);
+    expect(screen.getByText('ഇനി സമാഹരിക്കേണ്ടത്')).toBeInTheDocument();
+    expect(screen.queryByText('പദ്ധതി ആമുഖം')).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Viewer Language' })).not.toBeInTheDocument();
+    expect(screen.getAllByText(/ലോഡ് \(Load\)/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/₹0 \//)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ബാങ്ക് & യു\.പി\.ഐ വിവരങ്ങൾ/)).not.toBeInTheDocument();
+    expect(screen.queryByText('IFSC')).not.toBeInTheDocument();
+    expect(screen.queryByText('UPI ID')).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Irshadul Anam Mahallu Committee, Chundamanna')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Chundamanna, Nellikuth P.O, Manjeri, Malappuram Dist, Keralam')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /admin/i })).not.toBeInTheDocument();
+  });
+
+  it('hides deactivated sections without deleting project or contributor records', () => {
+    const state = createInitialAppState();
+    const modifiedBundle = {
+      ...state.published,
+      sections: state.published.sections.map((s) =>
+        s.sectionKey === 'contributor_list' ? { ...s, isActive: false } : s
+      ),
+    };
+
+    render(
+      <MemoryRouter>
+        <PublicViewer
+          bundle={modifiedBundle}
+          projectInfo={state.projectInfo}
+          categories={state.categories}
+          contributors={state.contributors}
+          lang="ml"
+          onChangeLanguage={() => {}}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByRole('heading', { name: 'സംഭാവന നൽകിയവർ' })).not.toBeInTheDocument();
+    expect(state.contributors.length).toBe(12);
+    expect(state.categories.length).toBe(7);
+  });
+
+  it('applies donor display masking without mutating original contributor names', () => {
+    const state = createInitialAppState();
+    const maskedBundle = {
+      ...state.published,
+      settings: {
+        ...state.published.settings,
+        showContributorNames: false,
+      },
+    };
+
+    render(
+      <MemoryRouter>
+        <PublicViewer
+          bundle={maskedBundle}
+          projectInfo={state.projectInfo}
+          categories={state.categories}
+          contributors={state.contributors}
+          lang="ml"
+          onChangeLanguage={() => {}}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByText('അബ്ദുൽ റഹ്മാൻ ഹാജി (ചുണ്ടമണ്ണ)')).not.toBeInTheDocument();
+    expect(screen.getAllByText('അഭ്യുദയകാംക്ഷി').length).toBeGreaterThan(0);
+    expect(state.contributors[0].contributorName).toBe('അബ്ദുൽ റഹ്മാൻ ഹാജി (ചുണ്ടമണ്ണ)');
+  });
+
+  it('highlights fully completed or budget-covered material categories with colorful completed UI', () => {
+    const state = createInitialAppState();
+    const updatedCategories = state.categories.map((c) =>
+      c.id === 'cat-cement'
+        ? { ...c, collectedQty: c.targetQty, collectedAmount: c.estimatedBudget }
+        : c
+    );
+
+    render(
+      <MemoryRouter>
+        <PublicViewer
+          bundle={state.published}
+          projectInfo={state.projectInfo}
+          categories={updatedCategories}
+          contributors={state.contributors}
+          lang="ml"
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('പൂർത്തിയായി')).toBeInTheDocument();
+    expect(screen.getByText('ബജറ്റ് പൂർണ്ണമായി ലഭിച്ചു')).toBeInTheDocument();
+  });
+});
+
+describe('Admin Dashboard Navigation & Auth', () => {
+  it('logs in and displays all required dashboard navigation groups and items', async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+
+    render(
+      <AppProvider>
+        <MemoryRouter>
+          <AdminDashboard />
+        </MemoryRouter>
+      </AppProvider>
+    );
+
+    const passInput = screen.getByPlaceholderText('Enter 2026');
+    fireEvent.change(passInput, { target: { value: '2026' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign In to Admin' }));
+
+    expect(await screen.findByText('DASHBOARD')).toBeInTheDocument();
+    expect(screen.getByText('PROJECT MANAGEMENT')).toBeInTheDocument();
+    expect(screen.getByText('VIEWER PAGE MANAGEMENT')).toBeInTheDocument();
+    expect(screen.getByText('GENERAL SETTINGS')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Banner Settings' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Page Layout Manager' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Preview & Publish' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /SAVE AS DRAFT/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /PUBLISH CHANGES/i })).toBeInTheDocument();
+  });
+
+  it('isolates draft edits from published state until PUBLISH CHANGES is clicked', async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+
+    const DraftPublishHarness = () => {
+      const { state, updateDraftSection, saveAsDraft, publishChanges, discardDraftChanges } =
+        useApp();
+      const draftProgress = state.draft.sections.find(
+        (s) => s.sectionKey === 'collection_progress'
+      );
+      const publishedProgress = state.published.sections.find(
+        (s) => s.sectionKey === 'collection_progress'
+      );
+      return (
+        <div>
+          <span data-testid="draft-title">{draftProgress?.titleMl}</span>
+          <span data-testid="published-title">{publishedProgress?.titleMl}</span>
+          <span data-testid="dirty-flag">{String(state.hasUnpublishedChanges)}</span>
+          <button
+            type="button"
+            onClick={() =>
+              updateDraftSection('collection_progress', {
+                titleMl: 'പുതിയ പുരോഗതി',
+                titleEn: 'New Progress',
+              })
+            }
+          >
+            Edit Draft
+          </button>
+          <button type="button" onClick={saveAsDraft}>
+            Save Draft
+          </button>
+          <button type="button" onClick={discardDraftChanges}>
+            Discard Draft
+          </button>
+          <button type="button" onClick={publishChanges}>
+            Publish
+          </button>
+        </div>
+      );
+    };
+
+    render(
+      <AppProvider>
+        <DraftPublishHarness />
+      </AppProvider>
+    );
+
+    expect(screen.getByTestId('dirty-flag')).toHaveTextContent('false');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Draft' }));
+    expect(screen.getByTestId('draft-title')).toHaveTextContent('പുതിയ പുരോഗതി');
+    expect(screen.getByTestId('published-title')).toHaveTextContent('ആകെ സമാഹരണ പുരോഗതി');
+    expect(screen.getByTestId('dirty-flag')).toHaveTextContent('true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Draft' }));
+    expect(screen.getByTestId('published-title')).toHaveTextContent('ആകെ സമാഹരണ പുരോഗതി');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Discard Draft' }));
+    expect(screen.getByTestId('draft-title')).toHaveTextContent('ആകെ സമാഹരണ പുരോഗതി');
+    expect(screen.getByTestId('dirty-flag')).toHaveTextContent('false');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Draft' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+    expect(await screen.findByTestId('published-title')).toHaveTextContent('പുതിയ പുരോഗതി');
+    expect(screen.getByTestId('dirty-flag')).toHaveTextContent('false');
+  });
+
+  it('allows creating a load-based material category without an individual unit price', async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    sessionStorage.setItem('cmh_local_admin_session', 'true');
+
+    render(
+      <AppProvider>
+        <MemoryRouter>
+          <AdminDashboard />
+        </MemoryRouter>
+      </AppProvider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Material Categories' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Material Category' }));
+
+    const nameInput = screen.getByPlaceholderText(
+      'e.g. ചെങ്കല്ല് / Bricks or സിമന്റ് (Cement)'
+    );
+    fireEvent.change(nameInput, { target: { value: 'കരിങ്കല്ല് (Granite)' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ലോഡ് (Load)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Category' }));
+
+    expect(await screen.findByText('കരിങ്കല്ല് (Granite)')).toBeInTheDocument();
+  });
+});
+
+describe('Donor Display Settings, Section Ordering & Migrations', () => {
+  it('renders sections in custom sortOrder when reordered', () => {
+    const state = createInitialAppState();
+    const reordered = {
+      ...state.published,
+      sections: state.published.sections.map((s) => {
+        if (s.sectionKey === 'contributor_list') return { ...s, sortOrder: 3 };
+        if (s.sectionKey === 'live_materials') return { ...s, sortOrder: 5 };
+        return s;
+      }),
+    };
+
+    const { container } = render(
+      <MemoryRouter>
+        <PublicViewer
+          bundle={reordered}
+          projectInfo={state.projectInfo}
+          categories={state.categories}
+          contributors={state.contributors}
+          lang="ml"
+        />
+      </MemoryRouter>
+    );
+
+    const contribEl = container.querySelector('#section-contributor_list');
+    const materialsEl = container.querySelector('#section-live_materials');
+    expect(contribEl).not.toBeNull();
+    expect(materialsEl).not.toBeNull();
+    // DOCUMENT_POSITION_FOLLOWING (4) means materialsEl comes AFTER contribEl
+    expect(contribEl!.compareDocumentPosition(materialsEl!)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  });
+
+  it('filters anonymous donors, sorts by highest, and supports View All search modal', () => {
+    const state = createInitialAppState();
+    const customBundle = {
+      ...state.published,
+      settings: {
+        ...state.published.settings,
+        donorSettings: {
+          ...state.published.settings.donorSettings,
+          showAnonymous: false,
+          sortBy: 'highest' as const,
+          maxDisplayCount: 2,
+          showViewAll: true,
+        },
+      },
+    };
+
+    render(
+      <MemoryRouter>
+        <PublicViewer
+          bundle={customBundle}
+          projectInfo={state.projectInfo}
+          categories={state.categories}
+          contributors={state.contributors}
+          lang="ml"
+        />
+      </MemoryRouter>
+    );
+
+    // Anonymous donors excluded from display
+    expect(screen.queryByText('പേര് വെളിപ്പെടുത്താത്ത സഹോദരൻ')).not.toBeInTheDocument();
+
+    // View All button appears with count of non-anonymous donors (10)
+    const viewAllBtn = screen.getByRole('button', {
+      name: /എല്ലാ സംഭാവകരെയും കാണുക/i,
+    });
+    fireEvent.click(viewAllBtn);
+
+    const searchBox = screen.getByPlaceholderText('പേര് അല്ലെങ്കിൽ വിഭാഗം തിരയുക...');
+    fireEvent.change(searchBox, { target: { value: 'UAE' } });
+    const modal = searchBox.closest('div.fixed') as HTMLElement;
+    expect(within(modal).getByText('ചുണ്ടമണ്ണ പ്രവാസി കൂട്ടായ്മ (UAE)')).toBeInTheDocument();
+  });
+
+  it('migrates legacy localStorage state cleanly on loadLocalState', () => {
+    localStorage.clear();
+    const legacy = createInitialAppState();
+    legacy.published.sections = legacy.published.sections.map((s) =>
+      s.sectionKey === 'project_intro'
+        ? { ...s, isActive: true, isVisible: true }
+        : s.sectionKey === 'footer'
+          ? { ...s, titleMl: 'Old Footer', descriptionMl: '' }
+          : s
+    );
+    localStorage.setItem('chundamanna_mahallu_fund_state_v2', JSON.stringify(legacy));
+
+    const migrated = loadLocalState();
+    const intro = migrated.published.sections.find((s) => s.sectionKey === 'project_intro');
+    const footer = migrated.published.sections.find((s) => s.sectionKey === 'footer');
+    const bricks = migrated.categories.find((c) => c.id === 'cat-bricks');
+
+    expect(intro?.isActive).toBe(false);
+    expect(footer?.titleMl).toBe('Irshadul Anam Mahallu Committee, Chundamanna');
+    expect(footer?.descriptionMl).toBe(
+      'Chundamanna, Nellikuth P.O, Manjeri, Malappuram Dist, Keralam'
+    );
+    expect(bricks?.unitMl).toBe('ലോഡ് (Load)');
+    expect(bricks?.hasUnitPrice).toBe(false);
+  });
+});
