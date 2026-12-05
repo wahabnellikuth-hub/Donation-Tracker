@@ -22,7 +22,6 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { AdminLogin } from './AdminLogin';
 import { BannerSettingsModule } from './BannerSettingsModule';
@@ -202,13 +201,15 @@ export const AdminDashboard: React.FC = () => {
       </nav>
 
       <div className="p-3 border-t border-stone-800 space-y-2">
-        <Link
-          to="/"
+        <a
+          href="/"
+          target="_blank"
+          rel="noopener noreferrer"
           className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-xs font-bold text-emerald-300"
         >
           <ExternalLink className="w-3.5 h-3.5" />
           Open Public Viewer
-        </Link>
+        </a>
         <button
           type="button"
           onClick={signOutAdmin}

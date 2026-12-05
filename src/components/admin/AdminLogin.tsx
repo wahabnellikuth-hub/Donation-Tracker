@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Lock, ShieldCheck } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Lock, ShieldCheck } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
 export const AdminLogin: React.FC = () => {
@@ -25,13 +24,9 @@ export const AdminLogin: React.FC = () => {
     <div className="min-h-screen bg-stone-100 flex flex-col items-center justify-center p-4 lang-en">
       <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-stone-200 p-7 sm:p-8">
         <div className="flex items-center justify-between mb-6">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-emerald-700"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to Public Viewer
-          </Link>
+          <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+            Admin Portal
+          </span>
           <span
             className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
               backendMode === 'firebase'
