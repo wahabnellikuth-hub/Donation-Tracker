@@ -165,6 +165,49 @@ describe('Malayalam-friendly PublicViewer', () => {
     expect(screen.getByText('പൂർത്തിയായി')).toBeInTheDocument();
     expect(screen.getByText('ബജറ്റ് പൂർണ്ണമായി ലഭിച്ചു')).toBeInTheDocument();
   });
+
+  it('highlights collected total in bold and rolls amount live on update while keeping target/percentage/remaining quiet', async () => {
+    const state = createInitialAppState();
+    const { rerender } = render(
+      <MemoryRouter>
+        <PublicViewer
+          bundle={state.published}
+          projectInfo={state.projectInfo}
+          categories={state.categories}
+          contributors={state.contributors}
+          lang="ml"
+        />
+      </MemoryRouter>
+    );
+
+    const spotlight = screen.getByTestId('collected-amount-spotlight');
+    expect(spotlight.className).toContain('font-black');
+    expect(spotlight).toHaveTextContent('₹9,23,200');
+
+    const increasedCategories = state.categories.map((c) =>
+      c.id === 'cat-cash' ? { ...c, collectedAmount: c.collectedAmount + 50000 } : c
+    );
+
+    rerender(
+      <MemoryRouter>
+        <PublicViewer
+          bundle={state.published}
+          projectInfo={state.projectInfo}
+          categories={increasedCategories}
+          contributors={state.contributors}
+          lang="ml"
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByTestId('collected-delta-badge')).toHaveTextContent('+₹50,000');
+    await waitFor(
+      () => {
+        expect(screen.getByTestId('collected-amount-spotlight')).toHaveTextContent('₹9,73,200');
+      },
+      { timeout: 2500 }
+    );
+  });
 });
 
 describe('Admin Dashboard Navigation & Auth', () => {

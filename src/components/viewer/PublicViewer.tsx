@@ -25,6 +25,7 @@ import { ContributorsSection } from './ContributorsSection';
 import { HeroBannerSection } from './HeroBannerSection';
 import { MaterialsCarouselSection } from './MaterialsCarouselSection';
 import { ProgressBar } from './ProgressBar';
+import { AnimatedAmount } from './AnimatedAmount';
 
 interface PublicViewerProps {
   bundle: ViewerBundle;
@@ -264,69 +265,79 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
             <div className="max-w-5xl mx-auto">
               {renderSectionHeader(sec, h.alignClass, h.titleSize)}
 
-              <div className={`rounded-2xl sm:rounded-3xl p-4 sm:p-8 bg-white text-stone-900 ${h.cardSurface}`}>
-                <div className="flex items-center justify-between gap-3 mb-4 sm:mb-5">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-bold">
+              <div className={`rounded-2xl sm:rounded-3xl p-5 sm:p-8 bg-white text-stone-900 ${h.cardSurface}`}>
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
                     <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
                     {t('live_update_badge', 'തത്സമയ വിവരങ്ങൾ', 'Live Updates')}
                   </span>
-                  <div className="text-right">
-                    <span className="text-3xl sm:text-4xl font-black text-emerald-700 leading-none">
-                      {totals.pct}%
-                    </span>
-                    <span className="text-xs sm:text-sm text-stone-600 block mt-0.5">
-                      {lang === 'ml' ? 'പൂർത്തീകരിച്ചു' : 'Completed'}
-                    </span>
-                  </div>
+                  <span className="text-xs font-medium text-stone-500">
+                    {contributors.filter((c) => c.isVerified).length}{' '}
+                    {t('contributors_label', 'സംഭാവന നൽകിയവർ', 'Contributors')}
+                  </span>
                 </div>
+
+                {/* High-Attention Bold Total Collected Spotlight */}
+                {h.showMoney && (
+                  <div className="rounded-2xl p-4 sm:p-6 bg-gradient-to-br from-emerald-50 via-teal-50/70 to-emerald-100/60 border border-emerald-200/80 text-center mb-5">
+                    <p className="text-xs sm:text-sm font-bold text-emerald-900 uppercase tracking-wide mb-1.5">
+                      {t('collected_label', 'ഇതുവരെ സമാഹരിച്ചത്', 'Collected')}
+                    </p>
+                    <AnimatedAmount
+                      value={totals.collected}
+                      formatMode={h.numFormat}
+                      lang={lang}
+                      className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight text-emerald-700 leading-none"
+                    />
+                  </div>
+                )}
 
                 <ProgressBar
                   percentage={totals.pct}
                   styleType={h.barStyle}
-                  heightClass="h-4 sm:h-5"
+                  heightClass="h-3.5 sm:h-4"
                 />
 
-                {h.showMoney && (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mt-5 sm:mt-6">
-                    <div className="rounded-2xl p-4 bg-stone-50 border border-stone-200/80 flex sm:block items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-stone-600">
+                {/* Quiet Small-Size Informational Row for Target, Percentage & Remaining */}
+                <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3 text-center">
+                  {h.showMoney && (
+                    <div className="rounded-xl py-2 px-2 sm:px-3 bg-stone-50 border border-stone-200/70">
+                      <p className="text-[11px] sm:text-xs font-medium text-stone-500">
                         {t('target_label', 'ആകെ ലക്ഷ്യം', 'Target')}
                       </p>
-                      <p className="text-lg sm:text-2xl font-extrabold text-stone-900 sm:mt-1">
+                      <p className="text-xs sm:text-sm font-semibold text-stone-700 mt-0.5 tabular-nums">
                         {formatCurrency(totals.target, h.numFormat, lang)}
                       </p>
                     </div>
+                  )}
 
-                    <div className="rounded-2xl p-4 bg-emerald-50 border border-emerald-200/80 flex sm:block items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-emerald-800">
-                        {t('collected_label', 'ഇതുവരെ സമാഹരിച്ചത്', 'Collected')}
-                      </p>
-                      <p className="text-lg sm:text-2xl font-extrabold text-emerald-700 sm:mt-1">
-                        {formatCurrency(totals.collected, h.numFormat, lang)}
-                      </p>
-                    </div>
+                  <div className="rounded-xl py-2 px-2 sm:px-3 bg-stone-50 border border-stone-200/70">
+                    <p className="text-[11px] sm:text-xs font-medium text-stone-500">
+                      {lang === 'ml' ? 'പൂർത്തീകരിച്ചത്' : 'Progress'}
+                    </p>
+                    <p className="text-xs sm:text-sm font-semibold text-stone-700 mt-0.5 tabular-nums">
+                      {totals.pct}%
+                    </p>
+                  </div>
 
-                    <div className="rounded-2xl p-4 bg-amber-50 border border-amber-200/80 flex sm:block items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-amber-800">
+                  {h.showMoney && (
+                    <div className="rounded-xl py-2 px-2 sm:px-3 bg-stone-50 border border-stone-200/70">
+                      <p className="text-[11px] sm:text-xs font-medium text-stone-500">
                         {t('remaining_label', 'ഇനി സമാഹരിക്കേണ്ടത്', 'Remaining')}
                       </p>
-                      <p className="text-lg sm:text-2xl font-extrabold text-amber-700 sm:mt-1">
+                      <p className="text-xs sm:text-sm font-semibold text-stone-700 mt-0.5 tabular-nums">
                         {formatCurrency(totals.remaining, h.numFormat, lang)}
                       </p>
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
 
-                <div className="mt-4 sm:mt-5 pt-3.5 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-stone-600">
+                <div className="mt-4 pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500">
                   <span>
                     {t('last_updated_label', 'അവസാനമായി പുതുക്കിയത്', 'Last Updated')}:{' '}
-                    <strong className="text-stone-800">
+                    <strong className="text-stone-700 font-medium">
                       {formatLastUpdated(totals.latestUpdate, lang)}
                     </strong>
-                  </span>
-                  <span className="font-semibold text-stone-700">
-                    {contributors.filter((c) => c.isVerified).length}{' '}
-                    {t('contributors_label', 'സംഭാവന നൽകിയവർ', 'Contributors')}
                   </span>
                 </div>
               </div>
