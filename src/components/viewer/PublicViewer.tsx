@@ -133,19 +133,19 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
 
     const titleSize =
       sec.fontSize === 'sm'
-        ? 'text-xl sm:text-2xl'
+        ? 'text-lg sm:text-2xl'
         : sec.fontSize === 'xl'
-          ? 'text-3xl sm:text-4xl'
+          ? 'text-2xl sm:text-4xl'
           : sec.fontSize === 'lg'
-            ? 'text-2xl sm:text-3xl'
-            : 'text-2xl sm:text-3xl';
+            ? 'text-xl sm:text-3xl'
+            : 'text-xl sm:text-3xl';
 
     const bodySize =
       sec.fontSize === 'sm'
-        ? 'text-sm'
+        ? 'text-sm sm:text-base'
         : sec.fontSize === 'xl'
           ? 'text-base sm:text-lg'
-          : 'text-sm sm:text-base';
+          : 'text-[15px] sm:text-base';
 
     const cardSurface =
       sec.cardStyle === 'outlined'
@@ -240,25 +240,23 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
           <section
             id="section-collection_progress"
             key={sec.sectionKey}
-            className="py-10 sm:py-14 px-4"
+            className="py-7 sm:py-12 px-3.5 sm:px-6"
             style={{ backgroundColor: sec.backgroundColor, color: sec.textColor }}
           >
             <div className="max-w-5xl mx-auto">
               {renderSectionHeader(sec, h.alignClass, h.titleSize)}
 
-              <div className={`rounded-3xl p-6 sm:p-8 bg-white text-stone-900 ${h.cardSurface}`}>
-                <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
-                  <div>
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-                      <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
-                      {t('live_update_badge', 'തത്സമയ വിവരങ്ങൾ', 'Live Updates')}
-                    </span>
-                  </div>
+              <div className={`rounded-2xl sm:rounded-3xl p-4 sm:p-8 bg-white text-stone-900 ${h.cardSurface}`}>
+                <div className="flex items-center justify-between gap-3 mb-4 sm:mb-5">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-bold">
+                    <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
+                    {t('live_update_badge', 'തത്സമയ വിവരങ്ങൾ', 'Live Updates')}
+                  </span>
                   <div className="text-right">
-                    <span className="text-3xl sm:text-4xl font-black text-emerald-700">
+                    <span className="text-3xl sm:text-4xl font-black text-emerald-700 leading-none">
                       {totals.pct}%
                     </span>
-                    <span className="text-xs text-stone-500 block">
+                    <span className="text-xs sm:text-sm text-stone-600 block mt-0.5">
                       {lang === 'ml' ? 'പൂർത്തീകരിച്ചു' : 'Completed'}
                     </span>
                   </div>
@@ -271,44 +269,44 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
                 />
 
                 {h.showMoney && (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
-                    <div className="rounded-2xl p-4 bg-stone-50 border border-stone-200/80">
-                      <p className="text-xs sm:text-sm font-medium text-stone-500">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mt-5 sm:mt-6">
+                    <div className="rounded-2xl p-4 bg-stone-50 border border-stone-200/80 flex sm:block items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-stone-600">
                         {t('target_label', 'ആകെ ലക്ഷ്യം', 'Target')}
                       </p>
-                      <p className="text-xl sm:text-2xl font-extrabold text-stone-900 mt-1">
+                      <p className="text-lg sm:text-2xl font-extrabold text-stone-900 sm:mt-1">
                         {formatCurrency(totals.target, h.numFormat, lang)}
                       </p>
                     </div>
 
-                    <div className="rounded-2xl p-4 bg-emerald-50 border border-emerald-200/80">
-                      <p className="text-xs sm:text-sm font-medium text-emerald-800">
+                    <div className="rounded-2xl p-4 bg-emerald-50 border border-emerald-200/80 flex sm:block items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-emerald-800">
                         {t('collected_label', 'ഇതുവരെ സമാഹരിച്ചത്', 'Collected')}
                       </p>
-                      <p className="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1">
+                      <p className="text-lg sm:text-2xl font-extrabold text-emerald-700 sm:mt-1">
                         {formatCurrency(totals.collected, h.numFormat, lang)}
                       </p>
                     </div>
 
-                    <div className="rounded-2xl p-4 bg-amber-50 border border-amber-200/80">
-                      <p className="text-xs sm:text-sm font-medium text-amber-800">
+                    <div className="rounded-2xl p-4 bg-amber-50 border border-amber-200/80 flex sm:block items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-amber-800">
                         {t('remaining_label', 'ഇനി സമാഹരിക്കേണ്ടത്', 'Remaining')}
                       </p>
-                      <p className="text-xl sm:text-2xl font-extrabold text-amber-700 mt-1">
+                      <p className="text-lg sm:text-2xl font-extrabold text-amber-700 sm:mt-1">
                         {formatCurrency(totals.remaining, h.numFormat, lang)}
                       </p>
                     </div>
                   </div>
                 )}
 
-                <div className="mt-5 pt-4 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-500">
+                <div className="mt-4 sm:mt-5 pt-3.5 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-stone-600">
                   <span>
                     {t('last_updated_label', 'അവസാനമായി പുതുക്കിയത്', 'Last Updated')}:{' '}
-                    <strong className="text-stone-700">
+                    <strong className="text-stone-800">
                       {formatLastUpdated(totals.latestUpdate, lang)}
                     </strong>
                   </span>
-                  <span>
+                  <span className="font-semibold text-stone-700">
                     {contributors.filter((c) => c.isVerified).length}{' '}
                     {t('contributors_label', 'സംഭാവന നൽകിയവർ', 'Contributors')}
                   </span>
@@ -324,7 +322,7 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
           <section
             id="section-live_materials"
             key={sec.sectionKey}
-            className="py-10 sm:py-14 px-4"
+            className="py-7 sm:py-12 px-3.5 sm:px-6"
             style={{ backgroundColor: sec.backgroundColor, color: sec.textColor }}
           >
             <div className="max-w-6xl mx-auto">
@@ -350,7 +348,7 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
           <section
             id="section-contributor_list"
             key={sec.sectionKey}
-            className="py-10 sm:py-14 px-4"
+            className="py-7 sm:py-12 px-3.5 sm:px-6"
             style={{ backgroundColor: sec.backgroundColor, color: sec.textColor }}
           >
             <div className="max-w-5xl mx-auto">
@@ -376,19 +374,87 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
           <section
             id="section-collection_summary"
             key={sec.sectionKey}
-            className="py-10 sm:py-14 px-4"
+            className="py-7 sm:py-12 px-3.5 sm:px-6"
             style={{ backgroundColor: sec.backgroundColor, color: sec.textColor }}
           >
             <div className="max-w-5xl mx-auto">
               {renderSectionHeader(sec, h.alignClass, h.titleSize)}
 
+              {/* Mobile card layout for zero horizontal scrolling */}
+              <div className="sm:hidden space-y-2.5">
+                {activeCategories.map((cat) => {
+                  const pct = calcPercentage(cat.collectedQty, cat.targetQty);
+                  return (
+                    <div
+                      key={cat.id}
+                      className={`rounded-2xl p-4 bg-white text-stone-900 ${h.cardSurface}`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-bold text-[15px] text-stone-900">
+                            {lang === 'ml' ? cat.nameMl : cat.nameEn}
+                          </p>
+                          <p className="text-xs text-stone-600 mt-0.5">
+                            {cat.collectedQty} / {cat.targetQty}{' '}
+                            {lang === 'ml' ? cat.unitMl : cat.unitEn}
+                          </p>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 shrink-0">
+                          {pct}%
+                        </span>
+                      </div>
+                      {h.showMoney && (cat.collectedAmount > 0 || cat.estimatedBudget > 0) && (
+                        <div className="mt-2.5 pt-2.5 border-t border-stone-100 flex items-center justify-between text-xs">
+                          {h.showBudgets && cat.estimatedBudget > 0 && (
+                            <span className="text-stone-600">
+                              {t('estimated_budget_label', 'കണക്കാക്കിയ തുക', 'Estimated')}:{' '}
+                              <strong className="text-stone-800">
+                                {formatCurrency(cat.estimatedBudget, h.numFormat, lang)}
+                              </strong>
+                            </span>
+                          )}
+                          {cat.collectedAmount > 0 && (
+                            <span className="font-extrabold text-emerald-700 ml-auto">
+                              {formatCurrency(cat.collectedAmount, h.numFormat, lang)}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                {h.showMoney && (
+                  <div className="rounded-2xl p-4 bg-emerald-50 border-2 border-emerald-200 text-stone-900 flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-bold text-emerald-800">
+                        {lang === 'ml' ? 'ആകെ തുക' : 'Total'} ({totals.pct}%)
+                      </p>
+                      <p className="text-lg font-extrabold text-emerald-800">
+                        {formatCurrency(totals.collected, h.numFormat, lang)}
+                      </p>
+                    </div>
+                    {h.showBudgets && (
+                      <div className="text-right">
+                        <p className="text-xs text-stone-600">
+                          {t('target_label', 'ആകെ ലക്ഷ്യം', 'Target')}
+                        </p>
+                        <p className="text-sm font-bold text-stone-800">
+                          {formatCurrency(totals.target, h.numFormat, lang)}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Tablet & Desktop Table */}
               <div
-                className={`rounded-3xl overflow-hidden bg-white text-stone-900 ${h.cardSurface}`}
+                className={`hidden sm:block rounded-3xl overflow-hidden bg-white text-stone-900 ${h.cardSurface}`}
               >
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="bg-stone-100 text-stone-700 text-xs sm:text-sm">
+                      <tr className="bg-stone-100 text-stone-700 text-sm">
                         <th className="py-3.5 px-4 font-bold">
                           {t('materials_label', 'നിർമ്മാണ സാമഗ്രികൾ', 'Materials')}
                         </th>
@@ -426,12 +492,16 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
                             </td>
                             {h.showBudgets && h.showMoney && (
                               <td className="py-3.5 px-4 text-right font-medium text-stone-700">
-                                {formatCurrency(cat.estimatedBudget, h.numFormat, lang)}
+                                {cat.estimatedBudget > 0
+                                  ? formatCurrency(cat.estimatedBudget, h.numFormat, lang)
+                                  : '—'}
                               </td>
                             )}
                             {h.showMoney && (
                               <td className="py-3.5 px-4 text-right font-bold text-emerald-700">
-                                {formatCurrency(cat.collectedAmount, h.numFormat, lang)}
+                                {cat.collectedAmount > 0
+                                  ? formatCurrency(cat.collectedAmount, h.numFormat, lang)
+                                  : '—'}
                               </td>
                             )}
                           </tr>
@@ -469,27 +539,27 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
           <section
             id="section-donate_whatsapp"
             key={sec.sectionKey}
-            className="py-12 sm:py-16 px-4"
+            className="py-9 sm:py-14 px-3.5 sm:px-6"
             style={{ backgroundColor: sec.backgroundColor, color: sec.textColor }}
           >
             <div className="max-w-4xl mx-auto text-center">
               {renderSectionHeader(sec, 'text-center', h.titleSize)}
-              <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-4">
+              <div className="mt-5 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
                 <a
                   href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-extrabold text-base sm:text-lg shadow-xl transition-transform active:scale-95"
+                  className="w-full sm:w-auto min-h-[52px] inline-flex items-center justify-center gap-3 px-7 py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-extrabold text-base sm:text-lg shadow-xl transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-200"
                 >
-                  <MessageCircle className="w-6 h-6" />
+                  <MessageCircle className="w-6 h-6 shrink-0" />
                   {t('whatsapp_cta_button', 'വാട്സ്ആപ്പ് വഴി സംഭാവന നൽകുക', 'Donate via WhatsApp')}
                 </a>
                 {projectInfo.organizerPhone && (
                   <a
                     href={`tel:${projectInfo.organizerPhone.replace(/\s+/g, '')}`}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 font-bold text-sm sm:text-base transition"
+                    className="w-full sm:w-auto min-h-[52px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 font-bold text-base transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40"
                   >
-                    <Phone className="w-5 h-5" />
+                    <Phone className="w-5 h-5 shrink-0" />
                     {projectInfo.organizerPhone}
                   </a>
                 )}
@@ -504,41 +574,44 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
           <section
             id="section-project_info"
             key={sec.sectionKey}
-            className="py-10 sm:py-14 px-4"
+            className="py-7 sm:py-12 px-3.5 sm:px-6"
             style={{ backgroundColor: sec.backgroundColor, color: sec.textColor }}
           >
             <div className="max-w-5xl mx-auto">
               {renderSectionHeader(sec, h.alignClass, h.titleSize)}
               <div className="max-w-xl">
                 {/* Organizer Contact Card */}
-                <div className={`rounded-3xl p-6 bg-white text-stone-900 ${h.cardSurface}`}>
+                <div className={`rounded-2xl sm:rounded-3xl p-5 sm:p-6 bg-white text-stone-900 ${h.cardSurface}`}>
                   <div className="flex items-center gap-3 mb-4">
-                    <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                    <div className="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
                       <HeartHandshake className="w-5 h-5" />
                     </div>
-                    <h3 className="font-bold text-lg">
+                    <h3 className="font-bold text-base sm:text-lg">
                       {lang === 'ml' ? 'കമ്മിറ്റി വിവരങ്ങൾ' : 'Committee Coordinator'}
                     </h3>
                   </div>
 
-                  <div className="space-y-3 text-sm">
+                  <div className="space-y-3 text-sm sm:text-base">
                     <p className="font-bold text-base text-stone-900">
                       {lang === 'ml' ? projectInfo.organizerNameMl : projectInfo.organizerNameEn}
                     </p>
-                    <p className="text-stone-600 flex items-center gap-2">
+                    <p className="text-stone-600 flex items-center gap-2 text-sm">
                       <MapPin className="w-4 h-4 text-emerald-700 shrink-0" />
                       {lang === 'ml' ? projectInfo.locationMl : projectInfo.locationEn}
                     </p>
-                    <p className="text-stone-700 flex items-center gap-2 font-semibold">
+                    <a
+                      href={`tel:${projectInfo.organizerPhone.replace(/\s+/g, '')}`}
+                      className="text-stone-800 flex items-center gap-2 font-semibold text-sm sm:text-base min-h-[40px]"
+                    >
                       <Phone className="w-4 h-4 text-emerald-700 shrink-0" />
                       {projectInfo.organizerPhone}
-                    </p>
-                    <div className="pt-2">
+                    </a>
+                    <div className="pt-1">
                       <a
                         href={whatsappHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm transition"
+                        className="w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition"
                       >
                         <MessageCircle className="w-4 h-4" />
                         {t('donate_button', 'സംഭാവന നൽകാം', 'Donate Now')}
@@ -564,7 +637,7 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
           <footer
             id="section-footer"
             key={sec.sectionKey}
-            className="py-10 px-4"
+            className={`py-8 sm:py-10 px-4 ${!isPreview ? 'pb-24 sm:pb-10' : ''}`}
             style={{ backgroundColor: sec.backgroundColor, color: sec.textColor }}
           >
             <div className="max-w-5xl mx-auto text-center space-y-1.5">
@@ -572,7 +645,7 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
                 <strong>{footerTitle}</strong>
               </p>
               <p className="text-xs sm:text-sm opacity-85">{footerAddress}</p>
-              <p className="pt-2 text-xs opacity-65">
+              <p className="pt-2 text-xs opacity-70">
                 {t('project_title', projectInfo.titleMl, projectInfo.titleEn)}
               </p>
             </div>
@@ -595,16 +668,16 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
     >
       {/* Top Malayalam-friendly Navigation Bar */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80 shadow-xs">
-        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-15 sm:h-16 flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-xs">
               <Home className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <p className="font-extrabold text-sm sm:text-base text-stone-900 truncate">
+              <p className="font-extrabold text-[15px] sm:text-base text-stone-900 truncate leading-snug">
                 {t('project_title', projectInfo.titleMl, projectInfo.titleEn)}
               </p>
-              <p className="text-[11px] text-emerald-700 font-semibold hidden sm:block">
+              <p className="text-xs text-emerald-700 font-semibold leading-tight">
                 {t('live_update_badge', 'തത്സമയ വിവരങ്ങൾ', 'Live Updates')} • {totals.pct}%
               </p>
             </div>
@@ -614,13 +687,43 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
             <button
               type="button"
               onClick={scrollToDonate}
-              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-extrabold text-xs sm:text-sm shadow-xs transition"
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-3 sm:px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-extrabold text-xs sm:text-sm shadow-xs transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
             >
-              <HeartHandshake className="w-4 h-4" />
-              {t('donate_button', 'സംഭാവന നൽകാം', 'Donate Now')}
+              <HeartHandshake className="w-4 h-4 shrink-0" />
+              <span>{t('donate_button', 'സംഭാവന നൽകാം', 'Donate Now')}</span>
             </button>
           </div>
         </div>
+
+        {/* Mobile Quick Jump Navigation */}
+        {orderedVisibleSections.some(
+          (s) =>
+            s.sectionKey === 'collection_progress' ||
+            s.sectionKey === 'live_materials' ||
+            s.sectionKey === 'contributor_list'
+        ) && (
+          <nav
+            aria-label="Quick sections"
+            className="sm:hidden border-t border-stone-100 px-3 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar bg-stone-50/80"
+          >
+            {orderedVisibleSections
+              .filter(
+                (s) =>
+                  s.sectionKey !== 'hero_banner' &&
+                  s.sectionKey !== 'footer' &&
+                  s.sectionKey !== 'donate_whatsapp'
+              )
+              .map((s) => (
+                <a
+                  key={s.sectionKey}
+                  href={`#section-${s.sectionKey}`}
+                  className="shrink-0 px-3 py-1.5 rounded-full bg-white border border-stone-200 text-xs font-bold text-stone-700 active:bg-emerald-50"
+                >
+                  {lang === 'ml' ? s.titleMl : s.titleEn}
+                </a>
+              ))}
+          </nav>
+        )}
       </header>
 
       {/* Dynamic Sections in Admin-Configured Order */}
@@ -637,6 +740,34 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
           orderedVisibleSections.map(renderSection)
         )}
       </main>
+
+      {/* Sticky Mobile Bottom Action Bar */}
+      {!isPreview && (
+        <div className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-stone-200 px-3 py-2.5 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] flex items-center gap-2.5">
+          <a
+            href={buildWhatsAppUrl(
+              projectInfo.whatsappNumber,
+              lang === 'ml' ? projectInfo.whatsappMessageMl : projectInfo.whatsappMessageEn
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm shadow-sm active:scale-95"
+          >
+            <MessageCircle className="w-5 h-5 shrink-0" />
+            {t('donate_button', 'സംഭാവന നൽകാം', 'Donate Now')}
+          </a>
+          {projectInfo.organizerPhone && (
+            <a
+              href={`tel:${projectInfo.organizerPhone.replace(/\s+/g, '')}`}
+              aria-label="Call Committee Organizer"
+              className="min-h-[48px] px-4 inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-extrabold text-sm shadow-sm active:scale-95"
+            >
+              <Phone className="w-4 h-4 shrink-0" />
+              <span>{lang === 'ml' ? 'വിളിക്കുക' : 'Call'}</span>
+            </a>
+          )}
+        </div>
+      )}
     </div>
   );
 };

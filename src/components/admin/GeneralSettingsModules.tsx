@@ -258,14 +258,14 @@ export const AdminManagementModule: React.FC = () => {
 };
 
 export const SecuritySettingsModule: React.FC = () => {
-  const { state, isSupabaseMode, adminEmail } = useApp();
+  const { state, backendMode, adminEmail } = useApp();
 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-extrabold text-stone-900">Security & RLS Settings</h2>
+        <h2 className="text-xl font-extrabold text-stone-900">Security & Database Settings</h2>
         <p className="text-xs text-stone-500">
-          Review Row Level Security protection, draft isolation, and recent admin activity logs.
+          Review database connection status, draft isolation, and recent admin activity logs.
         </p>
       </div>
 
@@ -279,15 +279,27 @@ export const SecuritySettingsModule: React.FC = () => {
             <li>
               Connection mode:{' '}
               <strong className="text-stone-900">
-                {isSupabaseMode ? 'Live Supabase + RLS' : 'Local Persistence Demo Mode'}
+                {backendMode === 'firebase'
+                  ? 'Live Firebase Realtime Database & Storage (donate-live)'
+                  : backendMode === 'supabase'
+                    ? 'Live Supabase + RLS'
+                    : 'Local Persistence Demo Mode'}
               </strong>
             </li>
             <li>
               Signed in admin: <strong className="text-stone-900">{adminEmail}</strong>
             </li>
-            <li>Public users can only read rows marked <code className="bg-stone-100 px-1">stage = &apos;published&apos;</code>.</li>
-            <li>Draft changes are isolated until <code className="bg-stone-100 px-1">publish_viewer_changes()</code> runs.</li>
-            <li>Supabase Storage <code className="bg-stone-100 px-1">banners</code> bucket restricts uploads/deletes to admins only.</li>
+            <li>
+              Public users read only published configuration (<code className="bg-stone-100 px-1">portal/published</code>).
+            </li>
+            <li>
+              Draft changes stay isolated in <code className="bg-stone-100 px-1">portal/draft</code> until{' '}
+              <strong>PUBLISH CHANGES</strong> runs.
+            </li>
+            <li>
+              Firebase security rules are provided in <code className="bg-stone-100 px-1">firebase/database.rules.json</code> and{' '}
+              <code className="bg-stone-100 px-1">firebase/storage.rules</code>.
+            </li>
           </ul>
         </div>
 

@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 
 export const AdminLogin: React.FC = () => {
-  const { signInAdmin, isSupabaseMode } = useApp();
+  const { signInAdmin, backendMode } = useApp();
   const [email, setEmail] = useState('admin@chundamannamahallu.org');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -34,12 +34,18 @@ export const AdminLogin: React.FC = () => {
           </Link>
           <span
             className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
-              isSupabaseMode
+              backendMode === 'firebase'
                 ? 'bg-emerald-100 text-emerald-800'
-                : 'bg-amber-100 text-amber-800'
+                : backendMode === 'supabase'
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : 'bg-amber-100 text-amber-800'
             }`}
           >
-            {isSupabaseMode ? 'Supabase Auth' : 'Local Demo Mode'}
+            {backendMode === 'firebase'
+              ? 'Firebase Connected'
+              : backendMode === 'supabase'
+                ? 'Supabase Auth'
+                : 'Local Demo Mode'}
           </span>
         </div>
 
@@ -52,16 +58,18 @@ export const AdminLogin: React.FC = () => {
           Chundamanna Mahallu House Construction Fund
         </p>
 
-        {!isSupabaseMode && (
+        {backendMode !== 'supabase' && (
           <div className="mt-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
             <p className="font-bold flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-amber-700" />
-              Local Persistence Mode Active
+              {backendMode === 'firebase'
+                ? 'Firebase Realtime Database Linked (donate-live)'
+                : 'Local Persistence Mode Active'}
             </p>
             <p>
-              Supabase environment variables are not set yet. Sign in with passcode{' '}
+              Sign in with your Firebase Auth password or committee passcode{' '}
               <code className="px-1.5 py-0.5 rounded bg-amber-200/70 font-bold">2026</code> to
-              access and test the full admin dashboard.
+              manage and publish updates.
             </p>
           </div>
         )}
@@ -82,14 +90,14 @@ export const AdminLogin: React.FC = () => {
 
           <div>
             <label className="block text-xs font-bold text-stone-700 mb-1.5">
-              {isSupabaseMode ? 'Password' : 'Admin Passcode (2026)'}
+              {backendMode === 'supabase' ? 'Password' : 'Password or Passcode (2026)'}
             </label>
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={isSupabaseMode ? 'Enter password' : 'Enter 2026'}
+              placeholder={backendMode === 'supabase' ? 'Enter password' : 'Enter 2026'}
               className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>

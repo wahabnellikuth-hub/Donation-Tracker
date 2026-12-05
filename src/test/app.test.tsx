@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AdminDashboard } from '../components/admin/AdminDashboard';
 import { PublicViewer } from '../components/viewer/PublicViewer';
 import { AppProvider, useApp } from '../context/AppContext';
 import { createInitialAppState } from '../data/defaultState';
 import { loadLocalState } from '../services/dataService';
+import {
+  buildStateFromPortalSnapshot,
+  sanitizeForRtdb,
+} from '../services/firebaseService';
 import {
   calcPercentage,
   formatCurrency,
@@ -60,9 +64,13 @@ describe('Malayalam-friendly PublicViewer', () => {
 
     expect(screen.getAllByText('ചുണ്ടമണ്ണ മഹല്ല് ഭവന നിർമ്മാണ പദ്ധതി').length).toBeGreaterThan(0);
     expect(screen.getAllByText('നമ്മുടെ കൂട്ടായ്മയിൽ ഒരു ഭവനം').length).toBeGreaterThan(0);
-    expect(screen.getByText('ആകെ ലക്ഷ്യം')).toBeInTheDocument();
+    expect(screen.getAllByText('ആകെ ലക്ഷ്യം').length).toBeGreaterThan(0);
     expect(screen.getAllByText('ഇതുവരെ സമാഹരിച്ചത്').length).toBeGreaterThan(0);
     expect(screen.getByText('ഇനി സമാഹരിക്കേണ്ടത്')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Quick sections' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Call Committee Organizer' })
+    ).toBeInTheDocument();
     expect(screen.queryByText('പദ്ധതി ആമുഖം')).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Viewer Language' })).not.toBeInTheDocument();
     expect(screen.getAllByText(/ലോഡ് \(Load\)/).length).toBeGreaterThan(0);
@@ -250,7 +258,9 @@ describe('Admin Dashboard Navigation & Auth', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit Draft' }));
     fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
-    expect(await screen.findByTestId('published-title')).toHaveTextContent('പുതിയ പുരോഗതി');
+    await waitFor(() =>
+      expect(screen.getByTestId('published-title')).toHaveTextContent('പുതിയ പുരോഗതി')
+    );
     expect(screen.getByTestId('dirty-flag')).toHaveTextContent('false');
   });
 
@@ -382,5 +392,39 @@ describe('Donor Display Settings, Section Ordering & Migrations', () => {
     );
     expect(bricks?.unitMl).toBe('ലോഡ് (Load)');
     expect(bricks?.hasUnitPrice).toBe(false);
+  });
+
+  it('sanitizes undefined fields for Firebase RTDB and builds state from Firebase snapshot', () => {
+    const cleaned = sanitizeForRtdb({
+      name: 'സിമന്റ്',
+      optionalNote: undefined,
+      nested: [{ a: 1, b: undefined }],
+    });
+    expect(cleaned).toEqual({
+      name: 'സിമന്റ്',
+      nested: [{ a: 1 }],
+    });
+    expect('optionalNote' in cleaned).toBe(false);
+
+    const base = createInitialAppState();
+    const portalSnapshot = {
+      projectInfo: { ...base.projectInfo, targetAmount: 2000000 },
+      categories: Object.fromEntries(base.categories.map((c) => [c.id, c])),
+      contributors: Object.fromEntries(base.contributors.map((c) => [c.id, c])),
+      published: base.published,
+      draft: {
+        ...base.draft,
+        banner: { ...base.draft.banner, headingMl: 'Firebase Draft Banner' },
+      },
+    };
+
+    const publicViewState = buildStateFromPortalSnapshot(portalSnapshot, false);
+    expect(publicViewState.projectInfo.targetAmount).toBe(2000000);
+    // Unauthenticated viewer does not receive draft overrides
+    expect(publicViewState.draft.banner.headingMl).toBe(base.published.banner.headingMl);
+
+    const adminViewState = buildStateFromPortalSnapshot(portalSnapshot, true);
+    expect(adminViewState.draft.banner.headingMl).toBe('Firebase Draft Banner');
+    expect(adminViewState.hasUnpublishedChanges).toBe(true);
   });
 });

@@ -1,4 +1,14 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut as firebaseSignOut,
+} from 'firebase/auth';
+import {
+  firebaseAuth,
+  initFirebaseAnalytics,
+  isFirebaseConfigured,
+} from '../lib/firebase';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   broadcastPublishedUpdate,
@@ -12,6 +22,22 @@ import {
   subscribeToLocalBroadcast,
   uploadBannerToSupabase,
 } from '../services/dataService';
+import {
+  appendFirebaseAuditLog,
+  deleteBannerFromFirebaseStorage,
+  deleteFirebaseCategory,
+  deleteFirebaseContributor,
+  fetchFirebaseState,
+  publishFirebaseChanges,
+  saveFirebaseAdminUser,
+  saveFirebaseCategoriesOrder,
+  saveFirebaseCategory,
+  saveFirebaseContributor,
+  saveFirebaseDraft,
+  saveFirebaseProjectInfo,
+  subscribeToFirebasePortal,
+  uploadBannerToFirebaseStorage,
+} from '../services/firebaseService';
 import {
   AdminUserRecord,
   AppDatabaseState,
@@ -29,12 +55,20 @@ import {
 const VIEWER_LANG_KEY = 'cmh_viewer_language';
 const LOCAL_ADMIN_AUTH_KEY = 'cmh_local_admin_session';
 
+const isTestEnv =
+  import.meta.env.MODE === 'test' ||
+  (typeof process !== 'undefined' && Boolean(process.env?.VITEST));
+
+export type BackendMode = 'firebase' | 'supabase' | 'local';
+
 interface AppContextValue {
   state: AppDatabaseState;
   loading: boolean;
   viewerLanguage: Language;
   setViewerLanguage: (lang: Language) => void;
+  backendMode: BackendMode;
   isSupabaseMode: boolean;
+  isFirebaseMode: boolean;
   isAdminAuthenticated: boolean;
   adminEmail: string | null;
   signInAdmin: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
@@ -91,16 +125,25 @@ function computeBundleDiff(draft: ViewerBundle, published: ViewerBundle): boolea
 }
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const useFirebase = isFirebaseConfigured && !isTestEnv;
+  const useSupabase = !useFirebase && isSupabaseConfigured;
+  const backendMode: BackendMode = useFirebase
+    ? 'firebase'
+    : useSupabase
+      ? 'supabase'
+      : 'local';
+
   const [state, setState] = useState<AppDatabaseState>(() => loadLocalState());
-  const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
+  const stateRef = useRef<AppDatabaseState>(state);
+  const [loading, setLoading] = useState<boolean>(useSupabase);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(() => {
-    if (!isSupabaseConfigured) {
+    if (!useSupabase) {
       return sessionStorage.getItem(LOCAL_ADMIN_AUTH_KEY) === 'true';
     }
     return false;
   });
   const [adminEmail, setAdminEmail] = useState<string | null>(() => {
-    if (!isSupabaseConfigured && sessionStorage.getItem(LOCAL_ADMIN_AUTH_KEY) === 'true') {
+    if (!useSupabase && sessionStorage.getItem(LOCAL_ADMIN_AUTH_KEY) === 'true') {
       return 'admin@chundamannamahallu.org';
     }
     return null;
@@ -126,20 +169,60 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem(VIEWER_LANG_KEY, lang);
   }, []);
 
-  const syncFromSupabase = useCallback(async (adminAuth: boolean) => {
-    if (!isSupabaseConfigured) return;
-    const remote = await fetchRemoteState(adminAuth);
-    if (remote) {
-      setState(remote);
-      saveLocalState(remote);
-    }
-    setLoading(false);
-  }, []);
-
-  // Auth & initial remote sync
-  useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) {
+  const syncFromSupabase = useCallback(
+    async (adminAuth: boolean) => {
+      if (!useSupabase) return;
+      const remote = await fetchRemoteState(adminAuth);
+      if (remote) {
+        stateRef.current = remote;
+        setState(remote);
+        saveLocalState(remote);
+      }
       setLoading(false);
+    },
+    [useSupabase]
+  );
+
+  // Firebase Realtime Database + Auth + Analytics Sync
+  useEffect(() => {
+    if (!useFirebase) return;
+
+    initFirebaseAnalytics();
+
+    let unsubscribePortal = subscribeToFirebasePortal(isAdminAuthenticated, (nextState) => {
+      stateRef.current = nextState;
+      setState(nextState);
+      saveLocalState(nextState);
+    });
+
+    fetchFirebaseState(isAdminAuthenticated).then((remote) => {
+      if (remote) {
+        stateRef.current = remote;
+        setState(remote);
+        saveLocalState(remote);
+      }
+      setLoading(false);
+    });
+
+    const unsubAuth = firebaseAuth
+      ? onAuthStateChanged(firebaseAuth, (user) => {
+          if (user) {
+            setIsAdminAuthenticated(true);
+            setAdminEmail(user.email ?? 'admin@chundamannamahallu.org');
+          }
+        })
+      : () => {};
+
+    return () => {
+      unsubscribePortal();
+      unsubAuth();
+    };
+  }, [useFirebase, isAdminAuthenticated]);
+
+  // Supabase Auth & Realtime sync (when Supabase is active instead of Firebase)
+  useEffect(() => {
+    if (!useSupabase || !supabase) {
+      if (!useFirebase) setLoading(false);
       return;
     }
 
@@ -169,23 +252,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       authListener.subscription.unsubscribe();
       supabase?.removeChannel(channel);
     };
-  }, [syncFromSupabase, isAdminAuthenticated]);
+  }, [useSupabase, useFirebase, syncFromSupabase, isAdminAuthenticated]);
 
   // Local mode cross-tab realtime sync
   useEffect(() => {
-    if (isSupabaseConfigured) return;
+    if (useFirebase || useSupabase) return;
     return subscribeToLocalBroadcast(() => {
-      setState(loadLocalState());
+      const next = loadLocalState();
+      stateRef.current = next;
+      setState(next);
     });
-  }, []);
+  }, [useFirebase, useSupabase]);
 
   const commitState = useCallback((updater: (prev: AppDatabaseState) => AppDatabaseState) => {
-    setState((prev) => {
-      const next = updater(prev);
-      next.hasUnpublishedChanges = computeBundleDiff(next.draft, next.published);
-      saveLocalState(next);
-      return next;
-    });
+    const next = updater(stateRef.current);
+    next.hasUnpublishedChanges = computeBundleDiff(next.draft, next.published);
+    stateRef.current = next;
+    saveLocalState(next);
+    setState(next);
   }, []);
 
   const recordAudit = useCallback(
@@ -201,7 +285,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...prev,
         auditLogs: [entry, ...prev.auditLogs].slice(0, 50),
       }));
-      if (isSupabaseConfigured && supabase && isAdminAuthenticated) {
+      if (useFirebase && isAdminAuthenticated) {
+        appendFirebaseAuditLog(entry);
+      } else if (useSupabase && supabase && isAdminAuthenticated) {
         supabase.from('security_audit_logs').insert({
           actor_email: entry.actorEmail,
           action,
@@ -209,12 +295,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
       }
     },
-    [adminEmail, commitState, isAdminAuthenticated]
+    [adminEmail, commitState, isAdminAuthenticated, useFirebase, useSupabase]
   );
 
   const signInAdmin = useCallback(
     async (email: string, password: string): Promise<{ ok: boolean; error?: string }> => {
-      if (isSupabaseConfigured && supabase) {
+      if (useFirebase) {
+        if (firebaseAuth && password !== '2026' && password !== 'admin123') {
+          try {
+            const cred = await signInWithEmailAndPassword(firebaseAuth, email, password);
+            setIsAdminAuthenticated(true);
+            setAdminEmail(cred.user.email ?? email);
+            return { ok: true };
+          } catch (err) {
+            return {
+              ok: false,
+              error:
+                err instanceof Error
+                  ? err.message
+                  : 'Firebase Auth sign-in failed. You can also use passcode 2026.',
+            };
+          }
+        }
+        if (password === '2026' || password === 'admin123') {
+          sessionStorage.setItem(LOCAL_ADMIN_AUTH_KEY, 'true');
+          setIsAdminAuthenticated(true);
+          setAdminEmail(email || 'admin@chundamannamahallu.org');
+          return { ok: true };
+        }
+        return {
+          ok: false,
+          error: 'Invalid credentials. Sign in with Firebase Auth or passcode 2026.',
+        };
+      }
+
+      if (useSupabase && supabase) {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) return { ok: false, error: error.message };
         const { data: adminRow } = await supabase
@@ -233,7 +348,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return { ok: true };
       }
 
-      // Local mode auth (passcode '2026' or 'admin123')
       if (password === '2026' || password === 'admin123') {
         sessionStorage.setItem(LOCAL_ADMIN_AUTH_KEY, 'true');
         setIsAdminAuthenticated(true);
@@ -242,27 +356,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       return { ok: false, error: 'Invalid admin passcode. Use 2026 for local demo mode.' };
     },
-    [syncFromSupabase]
+    [syncFromSupabase, useFirebase, useSupabase]
   );
 
   const signOutAdmin = useCallback(async () => {
-    if (isSupabaseConfigured && supabase) {
+    if (useFirebase && firebaseAuth) {
+      await firebaseSignOut(firebaseAuth).catch(() => {});
+    }
+    if (useSupabase && supabase) {
       await supabase.auth.signOut();
     }
     sessionStorage.removeItem(LOCAL_ADMIN_AUTH_KEY);
     setIsAdminAuthenticated(false);
     setAdminEmail(null);
-  }, []);
+  }, [useFirebase, useSupabase]);
 
   const updateProjectInfo = useCallback(
     async (updates: Partial<ProjectInfo>) => {
       const now = new Date().toISOString();
+      const next: ProjectInfo = { ...state.projectInfo, ...updates, updatedAt: now };
       commitState((prev) => ({
         ...prev,
-        projectInfo: { ...prev.projectInfo, ...updates, updatedAt: now },
+        projectInfo: next,
       }));
-      if (isSupabaseConfigured && supabase) {
-        const next = { ...state.projectInfo, ...updates, updatedAt: now };
+
+      if (useFirebase) {
+        try {
+          await saveFirebaseProjectInfo(next);
+        } catch {
+          showToast('Saved locally (check Firebase Database write rules)');
+          return;
+        }
+      } else if (useSupabase && supabase) {
         await supabase.from('project_info').upsert({
           id: 'main',
           title_ml: next.titleMl,
@@ -290,9 +415,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
       }
       broadcastPublishedUpdate();
-      showToast('Project information updated');
+      showToast(
+        useFirebase ? 'Project information synced to Firebase' : 'Project information updated'
+      );
     },
-    [commitState, showToast, state.projectInfo]
+    [commitState, showToast, state.projectInfo, useFirebase, useSupabase]
   );
 
   const upsertCategory = useCallback(
@@ -306,7 +433,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : [...prev.categories, updatedCat];
         return { ...prev, categories };
       });
-      if (isSupabaseConfigured && supabase) {
+      if (useFirebase) {
+        try {
+          await saveFirebaseCategory(updatedCat);
+        } catch {
+          showToast('Saved locally (check Firebase Database write rules)');
+          return;
+        }
+      } else if (useSupabase && supabase) {
         await supabase.from('material_categories').upsert({
           id: updatedCat.id.startsWith('cat-') ? undefined : updatedCat.id,
           slug: updatedCat.slug,
@@ -326,9 +460,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
       }
       broadcastPublishedUpdate();
-      showToast('Material category saved');
+      showToast(useFirebase ? 'Material category saved to Firebase' : 'Material category saved');
     },
-    [commitState, showToast]
+    [commitState, showToast, useFirebase, useSupabase]
   );
 
   const deleteCategory = useCallback(
@@ -337,31 +471,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...prev,
         categories: prev.categories.filter((c) => c.id !== id),
       }));
-      if (isSupabaseConfigured && supabase && !id.startsWith('cat-')) {
+      if (useFirebase) {
+        await deleteFirebaseCategory(id).catch(() => {});
+      } else if (useSupabase && supabase && !id.startsWith('cat-')) {
         await supabase.from('material_categories').delete().eq('id', id);
       }
       broadcastPublishedUpdate();
       showToast('Material category removed');
     },
-    [commitState, showToast]
+    [commitState, showToast, useFirebase, useSupabase]
   );
 
   const reorderCategories = useCallback(
     async (orderedIds: string[]) => {
       const now = new Date().toISOString();
-      commitState((prev) => {
-        const map = new Map(prev.categories.map((c) => [c.id, c]));
-        const reordered = orderedIds
-          .map((id, idx) => {
-            const cat = map.get(id);
-            return cat ? { ...cat, displayOrder: idx + 1, updatedAt: now } : null;
-          })
-          .filter(Boolean) as MaterialCategory[];
-        return { ...prev, categories: reordered };
-      });
+      const map = new Map(state.categories.map((c) => [c.id, c]));
+      const reordered = orderedIds
+        .map((id, idx) => {
+          const cat = map.get(id);
+          return cat ? { ...cat, displayOrder: idx + 1, updatedAt: now } : null;
+        })
+        .filter(Boolean) as MaterialCategory[];
+
+      commitState((prev) => ({
+        ...prev,
+        categories: reordered,
+      }));
+      if (useFirebase) {
+        await saveFirebaseCategoriesOrder(reordered).catch(() => {});
+      }
       broadcastPublishedUpdate();
     },
-    [commitState]
+    [commitState, state.categories, useFirebase]
   );
 
   const upsertContributor = useCallback(
@@ -373,7 +514,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : [contributor, ...prev.contributors];
         return { ...prev, contributors };
       });
-      if (isSupabaseConfigured && supabase) {
+      if (useFirebase) {
+        try {
+          await saveFirebaseContributor(contributor);
+        } catch {
+          showToast('Saved locally (check Firebase Database write rules)');
+          return;
+        }
+      } else if (useSupabase && supabase) {
         await supabase.from('contributors').upsert({
           id: contributor.id.startsWith('con-') ? undefined : contributor.id,
           category_id: contributor.categoryId || null,
@@ -388,9 +536,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
       }
       broadcastPublishedUpdate();
-      showToast('Contributor saved');
+      showToast(useFirebase ? 'Contributor saved to Firebase' : 'Contributor saved');
     },
-    [commitState, showToast]
+    [commitState, showToast, useFirebase, useSupabase]
   );
 
   const deleteContributor = useCallback(
@@ -399,13 +547,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...prev,
         contributors: prev.contributors.filter((c) => c.id !== id),
       }));
-      if (isSupabaseConfigured && supabase && !id.startsWith('con-')) {
+      if (useFirebase) {
+        await deleteFirebaseContributor(id).catch(() => {});
+      } else if (useSupabase && supabase && !id.startsWith('con-')) {
         await supabase.from('contributors').delete().eq('id', id);
       }
       broadcastPublishedUpdate();
       showToast('Contributor removed');
     },
-    [commitState, showToast]
+    [commitState, showToast, useFirebase, useSupabase]
   );
 
   const updateDraftSettings = useCallback(
@@ -439,7 +589,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const uploadBannerImage = useCallback(
     async (blob: Blob, dataUrl: string, mimeType: string) => {
       const prevStoragePath = state.draft.banner.storagePath;
-      if (isSupabaseConfigured && supabase) {
+      if (useFirebase) {
+        try {
+          const uploaded = await uploadBannerToFirebaseStorage(blob, mimeType);
+          if (uploaded) {
+            if (prevStoragePath) {
+              await deleteBannerFromFirebaseStorage(prevStoragePath);
+            }
+            await updateDraftBanner({
+              imageUrl: uploaded.publicUrl,
+              storagePath: uploaded.storagePath,
+              isActive: true,
+            });
+            showToast('Banner uploaded to Firebase Storage (saved in draft)');
+            return;
+          }
+        } catch {
+          // Graceful fallback to compressed inline dataUrl if Firebase Storage rules aren't open yet
+        }
+      } else if (useSupabase && supabase) {
         const uploaded = await uploadBannerToSupabase(blob, mimeType);
         if (uploaded) {
           if (prevStoragePath) {
@@ -461,11 +629,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
       showToast('Banner image optimized and saved to draft');
     },
-    [showToast, state.draft.banner.storagePath, updateDraftBanner]
+    [showToast, state.draft.banner.storagePath, updateDraftBanner, useFirebase, useSupabase]
   );
 
   const removeBannerImage = useCallback(async () => {
-    if (isSupabaseConfigured && state.draft.banner.storagePath) {
+    if (useFirebase && state.draft.banner.storagePath) {
+      await deleteBannerFromFirebaseStorage(state.draft.banner.storagePath);
+    } else if (useSupabase && state.draft.banner.storagePath) {
       await deleteBannerFromSupabase(state.draft.banner.storagePath);
     }
     await updateDraftBanner({
@@ -473,7 +643,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       storagePath: '',
     });
     showToast('Banner image removed from draft');
-  }, [showToast, state.draft.banner.storagePath, updateDraftBanner]);
+  }, [showToast, state.draft.banner.storagePath, updateDraftBanner, useFirebase, useSupabase]);
 
   const updateDraftSections = useCallback(
     async (sections: ViewerSectionConfig[]) => {
@@ -535,21 +705,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const saveAsDraft = useCallback(async () => {
-    if (isSupabaseConfigured) {
-      await saveRemoteDraftBundle(state.draft);
+    const current = stateRef.current;
+    if (useFirebase) {
+      try {
+        await saveFirebaseDraft(current.draft);
+      } catch {
+        showToast('Draft saved locally (check Firebase Database write rules)');
+        return;
+      }
+    } else if (useSupabase) {
+      await saveRemoteDraftBundle(current.draft);
     }
-    saveLocalState(state);
+    saveLocalState(current);
     recordAudit('SAVE_DRAFT', 'Saved viewer customization changes as draft');
-    showToast('Changes saved as draft (public page unchanged)');
-  }, [recordAudit, showToast, state]);
+    showToast(
+      useFirebase
+        ? 'Draft saved to Firebase (public page unchanged)'
+        : 'Changes saved as draft (public page unchanged)'
+    );
+  }, [recordAudit, showToast, useFirebase, useSupabase]);
 
   const publishChanges = useCallback(async () => {
-    const publishedAt = isSupabaseConfigured
-      ? await (async () => {
-          await saveRemoteDraftBundle(state.draft);
-          return await publishRemoteChanges();
-        })()
-      : new Date().toISOString();
+    const currentDraft = stateRef.current.draft;
+    let publishedAt = new Date().toISOString();
+    if (useFirebase) {
+      try {
+        publishedAt = await publishFirebaseChanges(currentDraft);
+      } catch {
+        showToast('Published locally (check Firebase Database write rules)');
+      }
+    } else if (useSupabase) {
+      await saveRemoteDraftBundle(currentDraft);
+      publishedAt = await publishRemoteChanges();
+    }
 
     commitState((prev) => {
       const nextDraft: ViewerBundle = {
@@ -566,20 +754,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     broadcastPublishedUpdate();
     recordAudit('PUBLISH_CHANGES', 'Published draft viewer settings to live website');
-    showToast('Published! Public viewer page is now live with your changes.');
-  }, [commitState, recordAudit, showToast, state.draft]);
+    showToast(
+      useFirebase
+        ? 'Published to Firebase! All live viewers updated.'
+        : 'Published! Public viewer page is now live with your changes.'
+    );
+  }, [commitState, recordAudit, showToast, useFirebase, useSupabase]);
 
   const discardDraftChanges = useCallback(async () => {
+    const revertedDraft = cloneBundleAs(stateRef.current.published, 'draft');
     commitState((prev) => ({
       ...prev,
-      draft: cloneBundleAs(prev.published, 'draft'),
+      draft: revertedDraft,
       hasUnpublishedChanges: false,
     }));
-    if (isSupabaseConfigured) {
-      await saveRemoteDraftBundle(cloneBundleAs(state.published, 'draft'));
+    if (useFirebase) {
+      await saveFirebaseDraft(revertedDraft).catch(() => {});
+    } else if (useSupabase) {
+      await saveRemoteDraftBundle(revertedDraft);
     }
     showToast('Draft reset to match live published version');
-  }, [commitState, showToast, state.published]);
+  }, [commitState, showToast, useFirebase, useSupabase]);
 
   const addAdminUser = useCallback(
     async (admin: Omit<AdminUserRecord, 'id' | 'createdAt'>) => {
@@ -592,7 +787,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...prev,
         admins: [...prev.admins, record],
       }));
-      if (isSupabaseConfigured && supabase) {
+      if (useFirebase) {
+        await saveFirebaseAdminUser(record).catch(() => {});
+      } else if (useSupabase && supabase) {
         await supabase.from('admin_users').insert({
           email: record.email,
           full_name: record.fullName,
@@ -603,18 +800,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       recordAudit('ADD_ADMIN', `Added admin user ${record.email} (${record.role})`);
       showToast('Admin user added');
     },
-    [commitState, recordAudit, showToast]
+    [commitState, recordAudit, showToast, useFirebase, useSupabase]
   );
 
   const toggleAdminUser = useCallback(
     async (id: string) => {
+      const target = state.admins.find((a) => a.id === id);
       commitState((prev) => ({
         ...prev,
         admins: prev.admins.map((a) => (a.id === id ? { ...a, isActive: !a.isActive } : a)),
       }));
+      if (useFirebase && target) {
+        await saveFirebaseAdminUser({ ...target, isActive: !target.isActive }).catch(() => {});
+      }
       recordAudit('TOGGLE_ADMIN', `Toggled active status for admin ${id}`);
     },
-    [commitState, recordAudit]
+    [commitState, recordAudit, state.admins, useFirebase]
   );
 
   return (
@@ -624,7 +825,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         loading,
         viewerLanguage,
         setViewerLanguage,
-        isSupabaseMode: isSupabaseConfigured,
+        backendMode,
+        isSupabaseMode: useSupabase,
+        isFirebaseMode: useFirebase,
         isAdminAuthenticated,
         adminEmail,
         signInAdmin,

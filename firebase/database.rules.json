@@ -1,0 +1,34 @@
+{
+  "rules": {
+    "portal": {
+      "projectInfo": {
+        ".read": true,
+        ".write": "auth != null"
+      },
+      "categories": {
+        ".read": true,
+        ".write": "auth != null"
+      },
+      "contributors": {
+        ".read": true,
+        ".write": "auth != null"
+      },
+      "published": {
+        ".read": true,
+        ".write": "auth != null"
+      },
+      "draft": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      },
+      "admins": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      },
+      "auditLogs": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    }
+  }
+}

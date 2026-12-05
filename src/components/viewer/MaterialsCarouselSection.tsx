@@ -198,15 +198,18 @@ export const MaterialsCarouselSection: React.FC<MaterialsCarouselSectionProps> =
   return (
     <div
       className="relative"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label={lang === 'ml' ? 'നിർമ്മാണ സാമഗ്രികൾ' : 'Construction Materials'}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
       {/* Carousel controls */}
       {showManualArrows && (
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-1.5 text-xs opacity-75">
+        <div className="flex items-center justify-between mb-3.5">
+          <div className="flex items-center gap-1.5 text-xs opacity-80">
             {carousel.autoScroll && carousel.navigationMode !== 'manual' && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-600/10 text-emerald-700 font-medium">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-600/10 text-emerald-700 font-semibold">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-ping" />
                 {lang === 'ml' ? 'സ്വയം നീങ്ങുന്നു' : 'Auto-scrolling'}
               </span>
@@ -217,7 +220,7 @@ export const MaterialsCarouselSection: React.FC<MaterialsCarouselSectionProps> =
               type="button"
               onClick={handlePrev}
               aria-label="Previous material category"
-              className="p-2 rounded-full border border-stone-300/70 bg-white/90 text-stone-800 hover:bg-emerald-50 shadow-sm transition"
+              className="w-11 h-11 flex items-center justify-center rounded-full border border-stone-300/80 bg-white/95 text-stone-800 hover:bg-emerald-50 active:scale-95 shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -225,7 +228,7 @@ export const MaterialsCarouselSection: React.FC<MaterialsCarouselSectionProps> =
               type="button"
               onClick={handleNext}
               aria-label="Next material category"
-              className="p-2 rounded-full border border-stone-300/70 bg-white/90 text-stone-800 hover:bg-emerald-50 shadow-sm transition"
+              className="w-11 h-11 flex items-center justify-center rounded-full border border-stone-300/80 bg-white/95 text-stone-800 hover:bg-emerald-50 active:scale-95 shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -330,52 +333,58 @@ export const MaterialsCarouselSection: React.FC<MaterialsCarouselSectionProps> =
               )}
 
               <div
-                className={`grid grid-cols-3 gap-2 text-center py-2.5 px-2 rounded-xl mb-3 ${
+                className={`grid grid-cols-3 gap-2 text-center py-3 px-2 rounded-xl mb-3 ${
                   isCompleted ? 'bg-white/15 border border-white/20' : 'bg-black/[0.03]'
                 }`}
               >
                 {carousel.showTargetQty && (
                   <div>
-                    <p className={`text-[11px] ${isCompleted ? 'text-white/80' : 'opacity-70'}`}>
+                    <p className={`text-xs ${isCompleted ? 'text-white/85' : 'opacity-75'}`}>
                       {t('target_qty_label', 'ആകെ ആവശ്യം', 'Required')}
                     </p>
-                    <p className="font-bold text-sm mt-0.5">
+                    <p className="font-bold text-sm sm:text-base mt-0.5">
                       {formatNumber(cat.targetQty, numberFormat)}{' '}
-                      <span className="text-[11px] font-medium opacity-85">{unit}</span>
+                      <span className="text-xs font-medium opacity-85 block sm:inline">
+                        {unit}
+                      </span>
                     </p>
                   </div>
                 )}
 
                 {carousel.showCollectedQty && (
                   <div>
-                    <p className={`text-[11px] ${isCompleted ? 'text-white/80' : 'opacity-70'}`}>
+                    <p className={`text-xs ${isCompleted ? 'text-white/85' : 'opacity-75'}`}>
                       {t('collected_qty_label', 'ലഭിച്ചത്', 'Received')}
                     </p>
                     <p
-                      className={`font-bold text-sm mt-0.5 ${
+                      className={`font-bold text-sm sm:text-base mt-0.5 ${
                         isCompleted ? 'text-amber-200' : 'text-emerald-700'
                       }`}
                     >
                       {formatNumber(cat.collectedQty, numberFormat)}{' '}
-                      <span className="text-[11px] font-medium opacity-85">{unit}</span>
+                      <span className="text-xs font-medium opacity-85 block sm:inline">
+                        {unit}
+                      </span>
                     </p>
                   </div>
                 )}
 
                 {carousel.showRemainingQty && (
                   <div>
-                    <p className={`text-[11px] ${isCompleted ? 'text-white/80' : 'opacity-70'}`}>
+                    <p className={`text-xs ${isCompleted ? 'text-white/85' : 'opacity-75'}`}>
                       {t('remaining_qty_label', 'ഇനി വേണ്ടത്', 'Needed')}
                     </p>
                     {isCompleted ? (
-                      <p className="font-extrabold text-xs text-emerald-100 mt-1 inline-flex items-center justify-center gap-1">
+                      <p className="font-extrabold text-xs sm:text-sm text-emerald-100 mt-1 inline-flex items-center justify-center gap-1">
                         <CheckCircle2 className="w-3.5 h-3.5 text-amber-300" />
                         100%
                       </p>
                     ) : (
-                      <p className="font-bold text-sm text-amber-700 mt-0.5">
+                      <p className="font-bold text-sm sm:text-base text-amber-700 mt-0.5">
                         {formatNumber(remainingQty, numberFormat)}{' '}
-                        <span className="text-[11px] font-medium opacity-80">{unit}</span>
+                        <span className="text-xs font-medium opacity-80 block sm:inline">
+                          {unit}
+                        </span>
                       </p>
                     )}
                   </div>
@@ -406,8 +415,8 @@ export const MaterialsCarouselSection: React.FC<MaterialsCarouselSectionProps> =
 
               {carousel.showLastUpdated && (
                 <div
-                  className={`flex items-center gap-1.5 text-[11px] mt-2.5 ${
-                    isCompleted ? 'text-white/80' : 'opacity-65'
+                  className={`flex items-center gap-1.5 text-xs mt-2.5 ${
+                    isCompleted ? 'text-white/85' : 'opacity-70'
                   }`}
                 >
                   <Clock className="w-3.5 h-3.5 shrink-0" />
@@ -424,17 +433,21 @@ export const MaterialsCarouselSection: React.FC<MaterialsCarouselSectionProps> =
 
       {/* Pagination dots */}
       {activeCategories.length > 1 && (
-        <div className="flex items-center justify-center gap-1.5 mt-4">
+        <div className="flex items-center justify-center gap-1 mt-3">
           {activeCategories.map((cat, idx) => (
             <button
               key={cat.id}
               type="button"
               aria-label={`Go to ${cat.nameEn}`}
               onClick={() => setActiveIndex(idx)}
-              className={`h-2 rounded-full transition-all ${
-                idx === activeIndex ? 'w-7 bg-emerald-600' : 'w-2 bg-stone-300 hover:bg-stone-400'
-              }`}
-            />
+              className="p-2 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded-full"
+            >
+              <span
+                className={`h-2 rounded-full transition-all ${
+                  idx === activeIndex ? 'w-7 bg-emerald-600' : 'w-2 bg-stone-300 hover:bg-stone-400'
+                }`}
+              />
+            </button>
           ))}
         </div>
       )}

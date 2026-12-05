@@ -152,14 +152,14 @@ export const ContributorsSection: React.FC<ContributorsSectionProps> = ({
           </div>
         </div>
 
-        <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-1 shrink-0 pl-13 sm:pl-0">
-          {showAmounts && (
+        <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-1.5 shrink-0 pt-2 sm:pt-0 border-t border-stone-100 sm:border-t-0">
+          {showAmounts && c.amount > 0 && (
             <span className="text-base sm:text-lg font-extrabold text-emerald-700">
               {formatCurrency(c.amount, numberFormat, lang)}
             </span>
           )}
           {donorSettings.showQuantities && c.quantity > 0 && (
-            <span className="text-xs font-semibold text-stone-600 bg-stone-100 px-2.5 py-0.5 rounded-full">
+            <span className="text-xs sm:text-sm font-semibold text-stone-700 bg-stone-100 px-3 py-1 rounded-full">
               {formatNumber(c.quantity, numberFormat)} {unit}
             </span>
           )}
@@ -174,8 +174,9 @@ export const ContributorsSection: React.FC<ContributorsSectionProps> = ({
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-4">
         <button
           type="button"
+          aria-pressed={selectedCategoryId === 'all'}
           onClick={() => setSelectedCategoryId('all')}
-          className={`shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition ${
+          className={`shrink-0 min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
             selectedCategoryId === 'all'
               ? 'bg-emerald-700 text-white shadow-sm'
               : 'bg-white text-stone-700 border border-stone-200 hover:bg-stone-100'
@@ -187,8 +188,9 @@ export const ContributorsSection: React.FC<ContributorsSectionProps> = ({
           <button
             key={cat.id}
             type="button"
+            aria-pressed={selectedCategoryId === cat.id}
             onClick={() => setSelectedCategoryId(cat.id)}
-            className={`shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition ${
+            className={`shrink-0 min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
               selectedCategoryId === cat.id
                 ? 'bg-emerald-700 text-white shadow-sm'
                 : 'bg-white text-stone-700 border border-stone-200 hover:bg-stone-100'
@@ -221,7 +223,7 @@ export const ContributorsSection: React.FC<ContributorsSectionProps> = ({
           <button
             type="button"
             onClick={() => setShowModal(true)}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow-sm transition"
+            className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm sm:text-base shadow-sm transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
           >
             <Users className="w-4 h-4" />
             {t('view_all_contributors', 'എല്ലാ സംഭാവകരെയും കാണുക', 'View All Contributors')} (
@@ -232,19 +234,25 @@ export const ContributorsSection: React.FC<ContributorsSectionProps> = ({
 
       {/* Full Contributors Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-stone-50 text-stone-900 rounded-3xl w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
-            <div className="p-5 bg-white border-b border-stone-200 flex items-center justify-between gap-3">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('contributors_label', 'സംഭാവന നൽകിയവർ', 'Contributors')}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4"
+        >
+          <div className="bg-stone-50 text-stone-900 rounded-t-3xl sm:rounded-3xl w-full max-w-3xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="p-4 sm:p-5 bg-white border-b border-stone-200 flex items-center justify-between gap-3">
               <div>
-                <h3 className="font-extrabold text-lg">
+                <h3 className="font-extrabold text-base sm:text-lg">
                   {t('contributors_label', 'സംഭാവന നൽകിയവർ', 'Contributors')} (
                   {processedContributors.length})
                 </h3>
               </div>
               <button
                 type="button"
+                aria-label="Close contributors dialog"
                 onClick={() => setShowModal(false)}
-                className="p-2 rounded-full hover:bg-stone-100 text-stone-600"
+                className="w-11 h-11 flex items-center justify-center rounded-full hover:bg-stone-100 text-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
               >
                 <X className="w-5 h-5" />
               </button>

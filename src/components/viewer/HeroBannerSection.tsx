@@ -156,11 +156,14 @@ export const HeroBannerSection: React.FC<HeroBannerSectionProps> = ({
   }
 
   // Overlay & Gradient full-width hero styles
+  const mobileMinHeight = Math.min(banner.heightPx, 300);
+
   return (
     <section
-      className="relative w-full overflow-hidden flex items-center"
+      className="relative w-full overflow-hidden flex items-center min-h-[var(--banner-mobile-h)] sm:min-h-[var(--banner-desktop-h)]"
       style={{
-        minHeight: `${banner.heightPx}px`,
+        ['--banner-mobile-h' as string]: `${mobileMinHeight}px`,
+        ['--banner-desktop-h' as string]: `${banner.heightPx}px`,
         backgroundColor: section.backgroundColor,
         color: banner.textColor,
       }}
@@ -191,8 +194,8 @@ export const HeroBannerSection: React.FC<HeroBannerSectionProps> = ({
         </div>
       )}
 
-      <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
-        <div className={`flex flex-col gap-3.5 sm:gap-4 ${alignClass}`}>
+      <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-14">
+        <div className={`flex flex-col gap-3 sm:gap-4 ${alignClass}`}>
           <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white/15 backdrop-blur-md border border-white/25 shadow-sm">
             <span className="w-2 h-2 rounded-full bg-emerald-300 animate-pulse" />
             {liveBadge}
@@ -206,13 +209,13 @@ export const HeroBannerSection: React.FC<HeroBannerSectionProps> = ({
             {heading}
           </h1>
 
-          <div className="pt-2 flex flex-wrap items-center gap-3">
+          <div className="pt-1.5 flex flex-wrap items-center gap-3">
             <a
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
               onClick={handleDonate}
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-extrabold text-sm sm:text-base shadow-xl transition-transform active:scale-95"
+              className="min-h-[48px] inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-extrabold text-sm sm:text-base shadow-xl transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-200"
             >
               <HeartHandshake className="w-5 h-5" />
               {donateLabel}
