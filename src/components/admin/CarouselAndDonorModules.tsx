@@ -296,7 +296,7 @@ export const DonorSettingsModule: React.FC = () => {
             [
               ['showNames', 'Show Donor Names (otherwise shows Well-wisher / അഭ്യുദയകാംക്ഷി)'],
               ['showQuantities', 'Show Contribution Quantities'],
-              ['showAmounts', 'Show Monetary Values (₹)'],
+              ['showAmounts', 'Show Monetary Values (₹ — Optional, Off by default)'],
               ['showAnonymous', 'Include Anonymous Contributors in List'],
               ['showViewAll', 'Show "View All Contributors" Button & Modal'],
             ] as const

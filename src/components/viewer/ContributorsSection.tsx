@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Search, User, Users, X } from 'lucide-react';
+import { Search, Users, X } from 'lucide-react';
 import {
   Contributor,
   DonorDisplaySettings,
@@ -9,7 +9,7 @@ import {
   ViewerSectionConfig,
   ViewerTranslation,
 } from '../../types/tracker';
-import { formatCurrency, formatLastUpdated, formatNumber } from '../../utils/formatters';
+import { formatCurrency, formatNumber } from '../../utils/formatters';
 
 interface ContributorsSectionProps {
   contributors: Contributor[];
@@ -127,40 +127,34 @@ export const ContributorsSection: React.FC<ContributorsSectionProps> = ({
     const cat = categoryMap.get(c.categoryId);
     const catName = cat ? (lang === 'ml' ? cat.nameMl : cat.nameEn) : '';
     const unit = cat ? (lang === 'ml' ? cat.unitMl : cat.unitEn) : '';
-    const note = lang === 'ml' ? c.noteMl : c.noteEn;
 
     return (
       <div
         key={c.id}
-        className={`rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition hover:border-emerald-300 ${cardClass}`}
+        data-testid="contributor-row"
+        className="px-3.5 py-2.5 flex items-center justify-between gap-3 bg-white hover:bg-emerald-50/40 transition"
       >
-        <div className="flex items-start gap-3.5 min-w-0">
-          <div className="w-10 h-10 rounded-full bg-emerald-600/10 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
-            <User className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="font-bold text-stone-900 truncate">{getDisplayName(c)}</p>
-            <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-stone-600">
-              {catName && (
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 font-medium border border-emerald-200/70">
-                  {catName}
-                </span>
-              )}
-              <span>{formatLastUpdated(c.contributedAt, lang)}</span>
-            </div>
-            {note && <p className="text-xs text-stone-600 mt-1.5 leading-relaxed">{note}</p>}
-          </div>
-        </div>
+        <p
+          data-testid="contributor-name"
+          className="flex-1 min-w-0 font-semibold text-xs sm:text-[13px] text-stone-900 leading-snug break-words"
+        >
+          {getDisplayName(c)}
+        </p>
 
-        <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-1.5 shrink-0 pt-2 sm:pt-0 border-t border-stone-100 sm:border-t-0">
-          {showAmounts && c.amount > 0 && (
-            <span className="text-base sm:text-lg font-extrabold text-emerald-700">
-              {formatCurrency(c.amount, numberFormat, lang)}
+        <div className="flex items-center gap-1.5 shrink-0 text-right">
+          {catName && selectedCategoryId === 'all' && (
+            <span className="text-[11px] font-medium text-stone-500 whitespace-nowrap">
+              {catName}
             </span>
           )}
           {donorSettings.showQuantities && c.quantity > 0 && (
-            <span className="text-xs sm:text-sm font-semibold text-stone-700 bg-stone-100 px-3 py-1 rounded-full">
+            <span className="text-[11px] sm:text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full whitespace-nowrap tabular-nums">
               {formatNumber(c.quantity, numberFormat)} {unit}
+            </span>
+          )}
+          {showAmounts && c.amount > 0 && (
+            <span className="text-[11px] sm:text-xs font-bold text-stone-700 bg-stone-100 px-2 py-0.5 rounded-full whitespace-nowrap tabular-nums">
+              {formatCurrency(c.amount, numberFormat, lang)}
             </span>
           )}
         </div>
@@ -201,7 +195,7 @@ export const ContributorsSection: React.FC<ContributorsSectionProps> = ({
         ))}
       </div>
 
-      {/* Contributors grid */}
+      {/* Contributors single-column line-by-line list */}
       {displayedList.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-stone-300 p-8 text-center text-stone-500">
           <Users className="w-8 h-8 mx-auto mb-2 opacity-50" />
@@ -212,7 +206,7 @@ export const ContributorsSection: React.FC<ContributorsSectionProps> = ({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div className={`rounded-2xl overflow-hidden divide-y divide-stone-100 ${cardClass}`}>
           {displayedList.map(renderContributorRow)}
         </div>
       )}
@@ -275,8 +269,10 @@ export const ContributorsSection: React.FC<ContributorsSectionProps> = ({
               </div>
             </div>
 
-            <div className="p-4 overflow-y-auto space-y-3">
-              {modalFilteredList.map(renderContributorRow)}
+            <div className="p-3 sm:p-4 overflow-y-auto">
+              <div className="rounded-xl overflow-hidden border border-stone-200 divide-y divide-stone-100">
+                {modalFilteredList.map(renderContributorRow)}
+              </div>
             </div>
           </div>
         </div>

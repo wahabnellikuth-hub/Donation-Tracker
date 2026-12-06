@@ -20,6 +20,7 @@ const HIDE_INTRO_MIGRATION_KEY = 'cmh_hide_intro_migrated_v1';
 const SIMPLE_TITLES_MIGRATION_KEY = 'cmh_simple_titles_migrated_v2';
 const UNITS_LOAD_MIGRATION_KEY = 'cmh_units_load_migrated_v3';
 const FOOTER_ADDRESS_MIGRATION_KEY = 'cmh_footer_address_migrated_v4';
+const COMPACT_DONORS_MIGRATION_KEY = 'cmh_compact_donors_migrated_v5';
 const BROADCAST_CHANNEL = 'chundamanna_mahallu_realtime';
 
 export function cloneBundleAs(bundle: ViewerBundle, stage: ConfigStage): ViewerBundle {
@@ -128,6 +129,28 @@ export function loadLocalState(): AppDatabaseState {
       parsed.published.sections = updateFooter(parsed.published.sections);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
       localStorage.setItem(FOOTER_ADDRESS_MIGRATION_KEY, '1');
+    }
+    if (!localStorage.getItem(COMPACT_DONORS_MIGRATION_KEY)) {
+      const compactBundle = (bundle: ViewerBundle): ViewerBundle => ({
+        ...bundle,
+        settings: {
+          ...bundle.settings,
+          carouselSettings: {
+            ...bundle.settings.carouselSettings,
+            showUnitPrice: false,
+            showLastUpdated: false,
+          },
+          donorSettings: {
+            ...bundle.settings.donorSettings,
+            showAmounts: false,
+            maxDisplayCount: Math.max(20, bundle.settings.donorSettings.maxDisplayCount),
+          },
+        },
+      });
+      parsed.draft = compactBundle(parsed.draft);
+      parsed.published = compactBundle(parsed.published);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+      localStorage.setItem(COMPACT_DONORS_MIGRATION_KEY, '1');
     }
     return parsed;
   } catch {

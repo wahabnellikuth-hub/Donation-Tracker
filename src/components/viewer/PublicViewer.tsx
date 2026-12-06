@@ -182,7 +182,7 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
     const title = lang === 'ml' ? sec.titleMl : sec.titleEn;
 
     return (
-      <div className={`mb-5 sm:mb-6 ${alignClass}`}>
+      <div className={`mb-3.5 sm:mb-5 ${alignClass}`}>
         <h2 className={`font-extrabold ${titleSize}`}>{title}</h2>
       </div>
     );
@@ -259,7 +259,7 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
           <section
             id="section-collection_progress"
             key={sec.sectionKey}
-            className="py-7 sm:py-12 px-3.5 sm:px-6"
+            className="py-5 sm:py-9 px-3 sm:px-6"
             style={{ backgroundColor: sec.backgroundColor, color: sec.textColor }}
           >
             <div className="max-w-5xl mx-auto">
@@ -351,7 +351,7 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
           <section
             id="section-live_materials"
             key={sec.sectionKey}
-            className="py-7 sm:py-12 px-3.5 sm:px-6"
+            className="py-5 sm:py-9 px-3 sm:px-6"
             style={{ backgroundColor: sec.backgroundColor, color: sec.textColor }}
           >
             <div className="max-w-6xl mx-auto">
@@ -377,7 +377,7 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
           <section
             id="section-contributor_list"
             key={sec.sectionKey}
-            className="py-7 sm:py-12 px-3.5 sm:px-6"
+            className="py-5 sm:py-9 px-3 sm:px-6"
             style={{ backgroundColor: sec.backgroundColor, color: sec.textColor }}
           >
             <div className="max-w-5xl mx-auto">

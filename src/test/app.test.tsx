@@ -63,6 +63,13 @@ describe('Malayalam-friendly PublicViewer', () => {
     );
 
     expect(container.querySelector('header')).toBeNull();
+    // Contributors list shows full name (no ellipsis truncate) & count in one-per-line rows
+    const firstDonorName = screen.getByText('അബ്ദുൽ റഹ്മാൻ ഹാജി (ചുണ്ടമണ്ണ)');
+    expect(firstDonorName).toBeInTheDocument();
+    expect(firstDonorName.className).not.toContain('truncate');
+    expect(screen.getByText('100 ചാക്ക്')).toBeInTheDocument();
+    expect(screen.queryByText('₹42,000')).not.toBeInTheDocument();
+    expect(screen.queryByText('ആദ്യ ഘട്ട ഫൗണ്ടേഷനായി 100 ചാക്ക് സിമന്റ്')).not.toBeInTheDocument();
 
     expect(screen.getAllByText('ചുണ്ടമണ്ണ മഹല്ല് ഭവന നിർമ്മാണ പദ്ധതി').length).toBeGreaterThan(0);
     expect(screen.getAllByText('നമ്മുടെ കൂട്ടായ്മയിൽ ഒരു ഭവനം').length).toBeGreaterThan(0);
