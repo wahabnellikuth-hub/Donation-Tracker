@@ -1048,4 +1048,97 @@ describe('Donor Display Settings, Section Ordering & Migrations', () => {
     expect(screen.getByTestId('collected-amount-spotlight')).toHaveTextContent('₹1,21,500');
     expect(screen.getAllByText(/13 1\/2/).length).toBeGreaterThan(0);
   });
+
+  it('supports marking contributors as paid when adding or ticking them in the Admin list, and identifies paid contributors on PublicViewer', async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    sessionStorage.setItem('cmh_local_admin_session', 'true');
+
+    render(
+      <AppProvider>
+        <MemoryRouter>
+          <AdminDashboard />
+        </MemoryRouter>
+      </AppProvider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Contributors' }));
+
+    // 1. Add contributor who paid while adding (tick Paid option in adding dialog)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Contributor' }));
+    let dialog = screen.getByRole('dialog', { name: 'Edit Contributor' });
+    fireEvent.change(within(dialog).getByPlaceholderText('Name in Malayalam or English'), {
+      target: { value: 'Paid Donor One' },
+    });
+    const paidCheckbox = within(dialog).getByRole('checkbox', { name: /Paid/i });
+    expect(paidCheckbox).not.toBeChecked();
+    fireEvent.click(paidCheckbox);
+    expect(paidCheckbox).toBeChecked();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save Contributor' }));
+
+    // 2. Add contributor who offered first (leave Paid unticked)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Contributor' }));
+    dialog = screen.getByRole('dialog', { name: 'Edit Contributor' });
+    fireEvent.change(within(dialog).getByPlaceholderText('Name in Malayalam or English'), {
+      target: { value: 'Offered Donor Two' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save Contributor' }));
+
+    // Filter by Paid should show Paid Donor One and hide Offered Donor Two
+    const statusFilter = screen.getByLabelText('Filter contributors by payment status');
+    fireEvent.change(statusFilter, { target: { value: 'paid' } });
+    expect(screen.getAllByText('Paid Donor One').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Offered Donor Two')).not.toBeInTheDocument();
+
+    // Switch to Offered filter and tick-mark Offered Donor Two directly in the list
+    fireEvent.change(statusFilter, { target: { value: 'offered' } });
+    const markButtons = screen.getAllByRole('button', { name: 'Mark Offered Donor Two as paid' });
+    fireEvent.click(markButtons[0]);
+
+    // After ticking Paid, Offered Donor Two moves out of the Offered filter and appears under Paid
+    await waitFor(() => {
+      expect(screen.queryByText('Offered Donor Two')).not.toBeInTheDocument();
+    });
+    fireEvent.change(statusFilter, { target: { value: 'paid' } });
+    expect(screen.getAllByText('Offered Donor Two').length).toBeGreaterThan(0);
+
+    // 3. Verify PublicViewer renders paid identification colour & badge only for paid contributors
+    const state = createInitialAppState();
+    const paidContributor = {
+      ...state.contributors[0],
+      id: 'con-paid-viewer',
+      contributorName: 'പെയ്ഡ് ഡോണർ',
+      isPaid: true,
+    };
+    const offeredContributor = {
+      ...state.contributors[1],
+      id: 'con-offered-viewer',
+      contributorName: 'ഓഫർ ചെയ്ത ഡോണർ',
+      isPaid: false,
+    };
+
+    render(
+      <MemoryRouter>
+        <PublicViewer
+          bundle={state.published}
+          projectInfo={state.projectInfo}
+          categories={state.categories}
+          contributors={[paidContributor, offeredContributor]}
+          lang="ml"
+        />
+      </MemoryRouter>
+    );
+
+    const rows = screen.getAllByTestId('contributor-row');
+    const paidRow = rows.find((r) => r.textContent?.includes('പെയ്ഡ് ഡോണർ'));
+    const offeredRow = rows.find((r) => r.textContent?.includes('ഓഫർ ചെയ്ത ഡോണർ'));
+
+    expect(paidRow).toHaveAttribute('data-paid', 'true');
+    expect(paidRow?.className).toContain('bg-emerald-50');
+    expect(within(paidRow!).getByTestId('contributor-paid-badge')).toHaveTextContent('നൽകി');
+
+    expect(offeredRow).toHaveAttribute('data-paid', 'false');
+    expect(offeredRow?.className).not.toContain('border-l-emerald-600');
+    expect(within(offeredRow!).queryByTestId('contributor-paid-badge')).not.toBeInTheDocument();
+  });
 });

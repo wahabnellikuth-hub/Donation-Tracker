@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Search, Users, X } from 'lucide-react';
+import { Check, Search, Users, X } from 'lucide-react';
 import {
   Contributor,
   DonorDisplaySettings,
@@ -157,12 +157,18 @@ export const ContributorsSection: React.FC<ContributorsSectionProps> = ({
     const catName = cat ? (lang === 'ml' ? cat.nameMl : cat.nameEn) : '';
     const unit = cat ? (lang === 'ml' ? cat.unitMl : cat.unitEn) : '';
     const effectiveAmount = getEffectiveContributorAmount(c, cat);
+    const isPaid = Boolean(c.isPaid);
 
     return (
       <div
         key={c.id}
         data-testid="contributor-row"
-        className="px-3.5 py-2.5 flex items-center justify-between gap-3 bg-white hover:bg-emerald-50/40 transition"
+        data-paid={isPaid ? 'true' : 'false'}
+        className={`px-3.5 py-2.5 flex items-center justify-between gap-3 transition ${
+          isPaid
+            ? 'bg-emerald-50/75 hover:bg-emerald-50 border-l-4 border-l-emerald-600'
+            : 'bg-white hover:bg-emerald-50/40'
+        }`}
       >
         <p
           data-testid="contributor-name"
@@ -171,7 +177,16 @@ export const ContributorsSection: React.FC<ContributorsSectionProps> = ({
           {getDisplayName(c)}
         </p>
 
-        <div className="flex items-center gap-1.5 shrink-0 text-right">
+        <div className="flex items-center gap-1.5 shrink-0 text-right flex-wrap justify-end">
+          {isPaid && (
+            <span
+              data-testid="contributor-paid-badge"
+              className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-full whitespace-nowrap"
+            >
+              <Check className="w-2.5 h-2.5 stroke-[3]" />
+              {t('paid_badge_label', 'നൽകി', 'Paid')}
+            </span>
+          )}
           {catName && selectedCategoryId === 'all' && (
             <span className="text-[11px] font-medium text-stone-500 whitespace-nowrap">
               {catName}

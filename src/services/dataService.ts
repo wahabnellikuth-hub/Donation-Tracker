@@ -277,6 +277,7 @@ function mapContributorFromDb(row: Record<string, unknown>): Contributor {
     noteEn: String(row.note_en ?? ''),
     contributedAt: String(row.contributed_at ?? new Date().toISOString()),
     isVerified: Boolean(row.is_verified ?? true),
+    isPaid: Boolean(row.is_paid ?? false),
     createdAt: String(row.created_at ?? new Date().toISOString()),
   };
 }

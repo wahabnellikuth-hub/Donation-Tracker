@@ -698,6 +698,7 @@ export function createDefaultTranslations(
     ['no_contributors_label', 'ഈ വിഭാഗത്തിൽ നിലവിൽ സംഭാവനകൾ രേഖപ്പെടുത്തിയിട്ടില്ല.', 'No contributors recorded in this category yet.', 'contributors'],
     ['search_contributors_placeholder', 'പേര് അല്ലെങ്കിൽ വിഭാഗം തിരയുക...', 'Search by name or category...', 'contributors'],
     ['donors_total_label', 'സംഭാവകരിൽ നിന്ന്', 'From Donors', 'contributors'],
+    ['paid_badge_label', 'നൽകി', 'Paid', 'contributors'],
     ['no_sections_label', 'നിലവിൽ ദൃശ്യമായ വിഭാഗങ്ങൾ ഒന്നുമില്ല.', 'No viewer sections are currently active.', 'general'],
   ];
 
