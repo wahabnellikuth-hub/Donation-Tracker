@@ -9,7 +9,7 @@ import {
   ViewerSectionConfig,
   ViewerTranslation,
 } from '../../types/tracker';
-import { formatCurrency, formatNumber } from '../../utils/formatters';
+import { formatCurrency, formatQuantity } from '../../utils/formatters';
 
 interface ContributorsSectionProps {
   contributors: Contributor[];
@@ -149,7 +149,7 @@ export const ContributorsSection: React.FC<ContributorsSectionProps> = ({
           )}
           {donorSettings.showQuantities && c.quantity > 0 && (
             <span className="text-[11px] sm:text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full whitespace-nowrap tabular-nums">
-              {formatNumber(c.quantity, numberFormat)} {unit}
+              {formatQuantity(c.quantity, numberFormat)} {unit}
             </span>
           )}
           {showAmounts && c.amount > 0 && (

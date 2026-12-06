@@ -1,8 +1,126 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Pencil, Plus, Save, Search, Trash2, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Contributor, MaterialCategory, ProjectInfo } from '../../types/tracker';
-import { calcPercentage, formatCurrency } from '../../utils/formatters';
+import {
+  calcPercentage,
+  formatCurrency,
+  formatQuantity,
+  parseQuantityInput,
+  roundQuantity,
+} from '../../utils/formatters';
+
+function formatEditableQuantity(value: number): string {
+  const safe = roundQuantity(value);
+  if (safe === 0) return '0';
+  const whole = Math.floor(safe);
+  const frac = safe - whole;
+  if (Math.abs(frac - 0.5) < 0.001) {
+    return whole === 0 ? '1/2' : `${whole} 1/2`;
+  }
+  return String(safe);
+}
+
+interface QuantityFieldProps {
+  label: string;
+  value: number;
+  onChange: (nextQty: number) => void;
+  allowHalf?: boolean;
+  unitLabel?: string;
+}
+
+const QuantityField: React.FC<QuantityFieldProps> = ({
+  label,
+  value,
+  onChange,
+  allowHalf = true,
+  unitLabel = '',
+}) => {
+  const [draft, setDraft] = useState<string>(() => formatEditableQuantity(value));
+
+  useEffect(() => {
+    const parsed = parseQuantityInput(draft);
+    if (parsed === null || Math.abs(parsed - roundQuantity(value)) > 0.001) {
+      setDraft(formatEditableQuantity(value));
+    }
+  }, [value]);
+
+  const commitValue = (next: number) => {
+    const rounded = roundQuantity(next);
+    setDraft(formatEditableQuantity(rounded));
+    onChange(rounded);
+  };
+
+  return (
+    <div>
+      <label className="block text-xs font-bold text-stone-700 mb-1">{label}</label>
+      <input
+        type="text"
+        inputMode="decimal"
+        aria-label={label}
+        value={draft}
+        placeholder={allowHalf ? 'e.g. 1/2, 1 1/2, or 5' : 'e.g. 1, 5, 10'}
+        onChange={(e) => {
+          const nextRaw = e.target.value;
+          setDraft(nextRaw);
+          const parsed = parseQuantityInput(nextRaw);
+          if (parsed !== null) {
+            onChange(allowHalf ? parsed : Math.round(parsed));
+          }
+        }}
+        onBlur={() => {
+          const parsed = parseQuantityInput(draft);
+          if (parsed === null) {
+            setDraft(formatEditableQuantity(value));
+          } else {
+            commitValue(allowHalf ? parsed : Math.round(parsed));
+          }
+        }}
+        className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm font-semibold"
+      />
+      {allowHalf ? (
+        <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+          <button
+            type="button"
+            aria-label={`Set ${label} to 1/2`}
+            onClick={() => commitValue(0.5)}
+            className={`px-2 py-0.5 rounded-md text-[11px] font-bold border transition ${
+              Math.abs(value - 0.5) < 0.001
+                ? 'bg-emerald-700 text-white border-emerald-700'
+                : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+            }`}
+          >
+            1/2
+          </button>
+          <button
+            type="button"
+            aria-label={`Add 1/2 to ${label}`}
+            onClick={() => commitValue(value + 0.5)}
+            className="px-2 py-0.5 rounded-md text-[11px] font-bold border bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
+          >
+            + 1/2
+          </button>
+          <button
+            type="button"
+            aria-label={`Subtract 1/2 from ${label}`}
+            disabled={value <= 0}
+            onClick={() => commitValue(Math.max(0, value - 0.5))}
+            className="px-2 py-0.5 rounded-md text-[11px] font-bold border bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100 disabled:opacity-40"
+          >
+            - 1/2
+          </button>
+          {value > 0 && (
+            <span className="text-[11px] font-medium text-stone-500 ml-auto">
+              = {formatQuantity(value, 'indian')} {unitLabel}
+            </span>
+          )}
+        </div>
+      ) : (
+        <p className="text-[11px] text-stone-500 mt-1">Whole numbers enabled for this category.</p>
+      )}
+    </div>
+  );
+};
 
 const UNIT_PRESETS = [
   'ലോഡ് (Load)',
@@ -152,6 +270,7 @@ export const MaterialCategoriesModule: React.FC = () => {
       unitEn: 'ലോഡ് (Load)',
       targetQty: 10,
       collectedQty: 0,
+      allowHalf: true,
       hasUnitPrice: false,
       unitPrice: 0,
       estimatedBudget: 0,
@@ -182,6 +301,19 @@ export const MaterialCategoriesModule: React.FC = () => {
     const [item] = copy.splice(idx, 1);
     copy.splice(nextIdx, 0, item);
     reorderCategories(copy.map((c) => c.id));
+  };
+
+  const adjustCollectedQty = async (cat: MaterialCategory, delta: number) => {
+    const nextQty = Math.max(0, roundQuantity(cat.collectedQty + delta));
+    const nextAmount =
+      cat.hasUnitPrice !== false && cat.unitPrice > 0
+        ? Math.round(nextQty * cat.unitPrice)
+        : cat.collectedAmount;
+    await upsertCategory({
+      ...cat,
+      collectedQty: nextQty,
+      collectedAmount: nextAmount,
+    });
   };
 
   return (
@@ -286,55 +418,55 @@ export const MaterialCategoriesModule: React.FC = () => {
               </select>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">
-                Needed / Target Qty ({editing.unitMl || 'Unit'})
-              </label>
-              <input
-                type="number"
-                min={0}
-                step="any"
-                value={editing.targetQty}
-                onChange={(e) => {
-                  const targetQty = Number(e.target.value);
-                  setEditing({
-                    ...editing,
-                    targetQty,
-                    estimatedBudget:
-                      editing.hasUnitPrice !== false && editing.unitPrice > 0
-                        ? targetQty * editing.unitPrice
-                        : editing.estimatedBudget,
-                  });
-                }}
-                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
-              />
-            </div>
+            <QuantityField
+              label={`Needed / Target Qty (${editing.unitMl || 'Unit'})`}
+              value={editing.targetQty}
+              allowHalf={editing.allowHalf !== false}
+              unitLabel={editing.unitMl || ''}
+              onChange={(targetQty) =>
+                setEditing({
+                  ...editing,
+                  targetQty,
+                  estimatedBudget:
+                    editing.hasUnitPrice !== false && editing.unitPrice > 0
+                      ? Math.round(targetQty * editing.unitPrice)
+                      : editing.estimatedBudget,
+                })
+              }
+            />
 
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">
-                Collected Qty ({editing.unitMl || 'Unit'})
-              </label>
-              <input
-                type="number"
-                min={0}
-                step="any"
-                value={editing.collectedQty}
-                onChange={(e) => {
-                  const collectedQty = Number(e.target.value);
-                  setEditing({
-                    ...editing,
-                    collectedQty,
-                    collectedAmount:
-                      editing.hasUnitPrice !== false && editing.unitPrice > 0
-                        ? collectedQty * editing.unitPrice
-                        : editing.collectedAmount,
-                  });
-                }}
-                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
-              />
-            </div>
+            <QuantityField
+              label={`Collected Qty (${editing.unitMl || 'Unit'})`}
+              value={editing.collectedQty}
+              allowHalf={editing.allowHalf !== false}
+              unitLabel={editing.unitMl || ''}
+              onChange={(collectedQty) =>
+                setEditing({
+                  ...editing,
+                  collectedQty,
+                  collectedAmount:
+                    editing.hasUnitPrice !== false && editing.unitPrice > 0
+                      ? Math.round(collectedQty * editing.unitPrice)
+                      : editing.collectedAmount,
+                })
+              }
+            />
 
-            <div className="flex flex-col justify-center">
+            <div className="flex flex-col justify-center gap-2">
+              <label className="inline-flex items-center gap-2 text-xs font-bold text-stone-800 cursor-pointer p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                <input
+                  type="checkbox"
+                  checked={editing.allowHalf !== false}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      allowHalf: e.target.checked,
+                    })
+                  }
+                  className="w-4 h-4 accent-emerald-700"
+                />
+                Allow 1/2 (Half) Option (e.g. 1/2 {editing.unitMl || 'unit'})
+              </label>
               <label className="inline-flex items-center gap-2 text-xs font-bold text-stone-800 cursor-pointer p-2.5 rounded-xl bg-stone-50 border border-stone-200">
                 <input
                   type="checkbox"
@@ -466,11 +598,43 @@ export const MaterialCategoriesModule: React.FC = () => {
                   </td>
                   <td className="py-3 px-4">
                     <p className="font-semibold">
-                      {cat.collectedQty} / {cat.targetQty} {cat.unitMl}
+                      {formatQuantity(cat.collectedQty, 'indian')} /{' '}
+                      {formatQuantity(cat.targetQty, 'indian')} {cat.unitMl}
                     </p>
-                    <p className="text-xs text-emerald-700 font-bold">
-                      {calcPercentage(cat.collectedQty, cat.targetQty)}%
-                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                      <span className="text-xs text-emerald-700 font-bold mr-1">
+                        {calcPercentage(cat.collectedQty, cat.targetQty)}%
+                      </span>
+                      {cat.allowHalf !== false && (
+                        <>
+                          <button
+                            type="button"
+                            aria-label={`Add 1/2 to ${cat.nameMl}`}
+                            onClick={() => adjustCollectedQty(cat, 0.5)}
+                            className="px-2 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-bold"
+                          >
+                            + 1/2
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Subtract 1/2 from ${cat.nameMl}`}
+                            disabled={cat.collectedQty < 0.5}
+                            onClick={() => adjustCollectedQty(cat, -0.5)}
+                            className="px-2 py-0.5 rounded-md bg-stone-50 hover:bg-stone-100 border border-stone-200 text-stone-700 text-[11px] font-bold disabled:opacity-35"
+                          >
+                            - 1/2
+                          </button>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        aria-label={`Add 1 to ${cat.nameMl}`}
+                        onClick={() => adjustCollectedQty(cat, 1)}
+                        className="px-2 py-0.5 rounded-md bg-stone-50 hover:bg-stone-100 border border-stone-200 text-stone-700 text-[11px] font-bold"
+                      >
+                        + 1
+                      </button>
+                    </div>
                   </td>
                   <td className="py-3 px-4">
                     {cat.collectedAmount > 0 || cat.estimatedBudget > 0 ? (
@@ -684,21 +848,13 @@ export const ContributorsModule: React.FC = () => {
                   ))}
                 </select>
               </div>
-              <div>
-                <label className="block text-xs font-bold text-stone-700 mb-1">
-                  Quantity ({selectedCat?.unitMl ?? 'Units'})
-                </label>
-                <input
-                  type="number"
-                  step="any"
-                  min={0}
-                  value={editing.quantity}
-                  onChange={(e) =>
-                    setEditing({ ...editing, quantity: Number(e.target.value) })
-                  }
-                  className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm"
-                />
-              </div>
+              <QuantityField
+                label={`Quantity (${selectedCat?.unitMl ?? 'Units'})`}
+                value={editing.quantity}
+                allowHalf={selectedCat?.allowHalf !== false}
+                unitLabel={selectedCat?.unitMl ?? ''}
+                onChange={(quantity) => setEditing({ ...editing, quantity })}
+              />
               <div>
                 <label className="block text-xs font-bold text-stone-700 mb-1">
                   Amount (₹ — optional for material loads)
@@ -712,6 +868,28 @@ export const ContributorsModule: React.FC = () => {
                   }
                   className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm"
                 />
+                {selectedCat &&
+                  selectedCat.hasUnitPrice !== false &&
+                  selectedCat.unitPrice > 0 &&
+                  editing.quantity > 0 && (
+                    <div className="flex items-center justify-between gap-2 mt-1 text-[11px] text-stone-500">
+                      <span>
+                        Est: {formatCurrency(Math.round(editing.quantity * selectedCat.unitPrice), 'indian', 'en')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditing({
+                            ...editing,
+                            amount: Math.round(editing.quantity * selectedCat.unitPrice),
+                          })
+                        }
+                        className="font-bold text-emerald-700 hover:underline"
+                      >
+                        Apply est.
+                      </button>
+                    </div>
+                  )}
               </div>
               <div>
                 <label className="block text-xs font-bold text-stone-700 mb-1">
@@ -788,7 +966,8 @@ export const ContributorsModule: React.FC = () => {
                 <div className="min-w-0">
                   <p className="font-bold text-stone-900 lang-ml">{c.contributorName}</p>
                   <p className="text-xs text-stone-600 mt-0.5 lang-ml">
-                    {cat ? cat.nameMl : '—'} • {c.quantity} {cat?.unitMl ?? ''}
+                    {cat ? cat.nameMl : '—'} • {formatQuantity(c.quantity, 'indian')}{' '}
+                    {cat?.unitMl ?? ''}
                   </p>
                 </div>
                 {c.amount > 0 && (
@@ -879,7 +1058,7 @@ export const ContributorsModule: React.FC = () => {
                       {cat ? cat.nameMl : '—'}
                     </td>
                     <td className="py-3 px-4">
-                      {c.quantity} {cat?.unitMl ?? ''}
+                      {formatQuantity(c.quantity, 'indian')} {cat?.unitMl ?? ''}
                     </td>
                     <td className="py-3 px-4 font-bold text-emerald-700">
                       {c.amount > 0 ? formatCurrency(c.amount, 'indian', 'en') : '—'}

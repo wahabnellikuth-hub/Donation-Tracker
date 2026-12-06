@@ -31,6 +31,39 @@ export function formatCurrency(
   }).format(Math.round(safe));
 }
 
+export function roundQuantity(value: number): number {
+  const safe = Number.isFinite(value) ? Math.max(0, value) : 0;
+  return Math.round(safe * 100) / 100;
+}
+
+export function parseQuantityInput(raw: string): number | null {
+  const trimmed = raw.replace(/½/g, ' 1/2').replace(/\s+/g, ' ').trim();
+  if (!trimmed) return null;
+
+  // Mixed fraction like "1 1/2" or "1-1/2"
+  const mixedMatch = trimmed.match(/^(\d+)[\s-]+(\d+)\s*\/\s*(\d+)$/);
+  if (mixedMatch) {
+    const whole = Number(mixedMatch[1]);
+    const num = Number(mixedMatch[2]);
+    const den = Number(mixedMatch[3]);
+    if (den <= 0) return null;
+    return roundQuantity(whole + num / den);
+  }
+
+  // Simple fraction like "1/2"
+  const fracMatch = trimmed.match(/^(\d+)\s*\/\s*(\d+)$/);
+  if (fracMatch) {
+    const num = Number(fracMatch[1]);
+    const den = Number(fracMatch[2]);
+    if (den <= 0) return null;
+    return roundQuantity(num / den);
+  }
+
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed) || parsed < 0) return null;
+  return roundQuantity(parsed);
+}
+
 export function formatNumber(
   value: number,
   mode: NumberFormatMode = 'indian'
@@ -44,6 +77,20 @@ export function formatNumber(
   return new Intl.NumberFormat(locale, {
     maximumFractionDigits: 2,
   }).format(safe);
+}
+
+export function formatQuantity(
+  value: number,
+  mode: NumberFormatMode = 'indian'
+): string {
+  const safe = roundQuantity(value);
+  if (safe === 0) return '0';
+  const whole = Math.floor(safe);
+  const frac = safe - whole;
+  if (Math.abs(frac - 0.5) < 0.001) {
+    return whole === 0 ? '1/2' : `${formatNumber(whole, mode)} 1/2`;
+  }
+  return formatNumber(safe, mode);
 }
 
 export function calcPercentage(collected: number, target: number): number {

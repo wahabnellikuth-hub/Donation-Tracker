@@ -26,7 +26,8 @@ import {
   calcPercentage,
   formatCurrency,
   formatLastUpdated,
-  formatNumber,
+  formatQuantity,
+  roundQuantity,
 } from '../../utils/formatters';
 import { ProgressBar } from './ProgressBar';
 
@@ -255,7 +256,7 @@ export const MaterialsCarouselSection: React.FC<MaterialsCarouselSectionProps> =
             cat.estimatedBudget > 0 && cat.collectedAmount >= cat.estimatedBudget;
           const isCompleted = isQtyCompleted || isBudgetCovered;
           const displayPct = isCompleted ? 100 : pct;
-          const remainingQty = Math.max(0, cat.targetQty - cat.collectedQty);
+          const remainingQty = Math.max(0, roundQuantity(cat.targetQty - cat.collectedQty));
           const unit = lang === 'ml' ? cat.unitMl : cat.unitEn;
           const isHighlighted = idx === activeIndex;
 
@@ -343,7 +344,7 @@ export const MaterialsCarouselSection: React.FC<MaterialsCarouselSectionProps> =
                       {t('target_qty_label', 'ആകെ ആവശ്യം', 'Required')}
                     </p>
                     <p className="font-bold text-sm sm:text-base mt-0.5">
-                      {formatNumber(cat.targetQty, numberFormat)}{' '}
+                      {formatQuantity(cat.targetQty, numberFormat)}{' '}
                       <span className="text-xs font-medium opacity-85 block sm:inline">
                         {unit}
                       </span>
@@ -361,7 +362,7 @@ export const MaterialsCarouselSection: React.FC<MaterialsCarouselSectionProps> =
                         isCompleted ? 'text-amber-200' : 'text-emerald-700'
                       }`}
                     >
-                      {formatNumber(cat.collectedQty, numberFormat)}{' '}
+                      {formatQuantity(cat.collectedQty, numberFormat)}{' '}
                       <span className="text-xs font-medium opacity-85 block sm:inline">
                         {unit}
                       </span>
@@ -381,7 +382,7 @@ export const MaterialsCarouselSection: React.FC<MaterialsCarouselSectionProps> =
                       </p>
                     ) : (
                       <p className="font-bold text-sm sm:text-base text-amber-700 mt-0.5">
-                        {formatNumber(remainingQty, numberFormat)}{' '}
+                        {formatQuantity(remainingQty, numberFormat)}{' '}
                         <span className="text-xs font-medium opacity-80 block sm:inline">
                           {unit}
                         </span>

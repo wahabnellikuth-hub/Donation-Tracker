@@ -60,6 +60,7 @@ export interface MaterialCategory {
   unitEn: string;
   targetQty: number;
   collectedQty: number;
+  allowHalf?: boolean;
   hasUnitPrice?: boolean;
   unitPrice: number;
   estimatedBudget: number;

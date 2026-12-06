@@ -13,7 +13,9 @@ import {
 import {
   calcPercentage,
   formatCurrency,
+  formatQuantity,
   isBannerScheduleActive,
+  parseQuantityInput,
 } from '../utils/formatters';
 
 describe('Formatters & Banner Scheduling', () => {
@@ -28,6 +30,20 @@ describe('Formatters & Banner Scheduling', () => {
     expect(calcPercentage(750000, 1500000)).toBe(50);
     expect(calcPercentage(2000000, 1500000)).toBe(100);
     expect(calcPercentage(100, 0)).toBe(0);
+  });
+
+  it('parses and formats half quantities cleanly (1/2, 1 1/2, 0.5)', () => {
+    expect(parseQuantityInput('1/2')).toBe(0.5);
+    expect(parseQuantityInput('1 1/2')).toBe(1.5);
+    expect(parseQuantityInput('½')).toBe(0.5);
+    expect(parseQuantityInput('0.5')).toBe(0.5);
+    expect(parseQuantityInput('10')).toBe(10);
+    expect(parseQuantityInput('-1')).toBeNull();
+
+    expect(formatQuantity(0.5)).toBe('1/2');
+    expect(formatQuantity(1.5)).toBe('1 1/2');
+    expect(formatQuantity(315.5, 'indian')).toBe('315 1/2');
+    expect(formatQuantity(100, 'indian')).toBe('100');
   });
 
   it('respects banner activation and schedule window', () => {
@@ -455,6 +471,74 @@ describe('Admin Dashboard Navigation & Auth', () => {
     expect(progressSection?.className).toContain('pt-4 pb-16');
     expect(progressSection?.className).toContain('text-base sm:text-xl');
     expect(screen.getByText('ഇപ്പോൾ വിളിക്കുക')).toBeInTheDocument();
+  });
+
+  it('supports adding 1/2 (half) quantities for any category in Admin and displaying 1/2 in PublicViewer', async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    sessionStorage.setItem('cmh_local_admin_session', 'true');
+
+    render(
+      <AppProvider>
+        <MemoryRouter>
+          <AdminDashboard />
+        </MemoryRouter>
+      </AppProvider>
+    );
+
+    // 1. Quick-add + 1/2 to Cement category directly from Material Categories
+    fireEvent.click(screen.getByRole('button', { name: 'Material Categories' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1/2 to സിമന്റ്' }));
+    expect(await screen.findByText(/315 1\/2 \/ 450/)).toBeInTheDocument();
+
+    // 2. Add a contributor donating 1/2 bag cement in Contributors module
+    fireEvent.click(screen.getByRole('button', { name: 'Contributors' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Contributor' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit Contributor' });
+    fireEvent.change(within(dialog).getByPlaceholderText('Name in Malayalam or English'), {
+      target: { value: 'ഹസൻ ഹാജി' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Set Quantity .* to 1\/2/i }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save Contributor' }));
+
+    expect(await screen.findAllByText(/1\/2 ചാക്ക്/)).not.toHaveLength(0);
+
+    // 3. Verify 1/2 displays cleanly in PublicViewer (contributor row + material card)
+    const state = createInitialAppState();
+    const halfCategories = state.categories.map((c) =>
+      c.id === 'cat-cement' ? { ...c, collectedQty: 315.5 } : c
+    );
+    const halfContributors = [
+      {
+        id: 'con-half',
+        categoryId: 'cat-cement',
+        contributorName: 'ഹസൻ ഹാജി',
+        isAnonymous: false,
+        quantity: 0.5,
+        amount: 210,
+        noteMl: '',
+        noteEn: '',
+        contributedAt: '2026-12-06T08:00:00.000Z',
+        isVerified: true,
+        createdAt: '2026-12-06T08:00:00.000Z',
+      },
+      ...state.contributors,
+    ];
+
+    render(
+      <MemoryRouter>
+        <PublicViewer
+          bundle={state.published}
+          projectInfo={state.projectInfo}
+          categories={halfCategories}
+          contributors={halfContributors}
+          lang="ml"
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getAllByText('1/2 ചാക്ക്').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/315 1\/2/).length).toBeGreaterThan(0);
   });
 });
 

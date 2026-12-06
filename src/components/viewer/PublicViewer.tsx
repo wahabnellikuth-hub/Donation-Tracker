@@ -20,6 +20,7 @@ import {
   calcPercentage,
   formatCurrency,
   formatLastUpdated,
+  formatQuantity,
 } from '../../utils/formatters';
 import { ContributorsSection } from './ContributorsSection';
 import { HeroBannerSection } from './HeroBannerSection';
@@ -451,7 +452,8 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
                             {lang === 'ml' ? cat.nameMl : cat.nameEn}
                           </p>
                           <p className="text-xs text-stone-600 mt-0.5">
-                            {cat.collectedQty} / {cat.targetQty}{' '}
+                            {formatQuantity(cat.collectedQty, h.numFormat)} /{' '}
+                            {formatQuantity(cat.targetQty, h.numFormat)}{' '}
                             {lang === 'ml' ? cat.unitMl : cat.unitEn}
                           </p>
                         </div>
@@ -537,7 +539,8 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
                             <td className="py-3.5 px-4 font-semibold text-stone-900">
                               {lang === 'ml' ? cat.nameMl : cat.nameEn}
                               <span className="block text-xs font-normal text-stone-500">
-                                {cat.collectedQty} / {cat.targetQty}{' '}
+                                {formatQuantity(cat.collectedQty, h.numFormat)} /{' '}
+                                {formatQuantity(cat.targetQty, h.numFormat)}{' '}
                                 {lang === 'ml' ? cat.unitMl : cat.unitEn}
                               </span>
                             </td>
