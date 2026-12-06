@@ -695,6 +695,7 @@ export const ContributorsModule: React.FC = () => {
 
   const [editing, setEditing] = useState<Contributor | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
 
@@ -725,8 +726,16 @@ export const ContributorsModule: React.FC = () => {
   };
 
   const handleConfirmDelete = async (id: string) => {
-    await deleteContributor(id);
-    setConfirmDeleteId(null);
+    setDeletingId(id);
+    try {
+      await deleteContributor(id);
+      if (editing?.id === id) {
+        setEditing(null);
+      }
+      setConfirmDeleteId(null);
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   const filteredContributors = state.contributors.filter((c) => {
@@ -991,15 +1000,17 @@ export const ContributorsModule: React.FC = () => {
                   <div className="flex-1 flex items-center gap-1.5">
                     <button
                       type="button"
+                      disabled={deletingId === c.id}
                       onClick={() => handleConfirmDelete(c.id)}
-                      className="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-bold"
+                      className="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-bold disabled:opacity-50"
                     >
-                      Confirm
+                      {deletingId === c.id ? 'Removing...' : 'Confirm'}
                     </button>
                     <button
                       type="button"
+                      disabled={deletingId === c.id}
                       onClick={() => setConfirmDeleteId(null)}
-                      className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-stone-300 text-xs font-bold text-stone-700"
+                      className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-stone-300 text-xs font-bold text-stone-700 disabled:opacity-50"
                     >
                       Cancel
                     </button>
@@ -1077,15 +1088,17 @@ export const ContributorsModule: React.FC = () => {
                           <div className="inline-flex items-center gap-1">
                             <button
                               type="button"
+                              disabled={deletingId === c.id}
                               onClick={() => handleConfirmDelete(c.id)}
-                              className="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold"
+                              className="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold disabled:opacity-50"
                             >
-                              Confirm
+                              {deletingId === c.id ? 'Removing...' : 'Confirm'}
                             </button>
                             <button
                               type="button"
+                              disabled={deletingId === c.id}
                               onClick={() => setConfirmDeleteId(null)}
-                              className="px-2 py-1.5 rounded-lg border border-stone-300 text-stone-700 text-xs font-bold"
+                              className="px-2 py-1.5 rounded-lg border border-stone-300 text-stone-700 text-xs font-bold disabled:opacity-50"
                             >
                               Cancel
                             </button>

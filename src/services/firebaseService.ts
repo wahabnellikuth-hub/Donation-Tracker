@@ -38,15 +38,31 @@ export function sanitizeForRtdb<T>(value: T): T {
   return value;
 }
 
-function normalizeCollection<T>(raw: unknown, fallback: T[]): T[] {
-  if (!raw) return fallback;
+function normalizeCollection<T extends { id?: string }>(
+  raw: unknown,
+  fallback: T[],
+  useFallbackWhenMissing = true
+): T[] {
+  if (!raw) return useFallbackWhenMissing ? fallback : [];
   if (Array.isArray(raw)) {
-    return raw.filter(Boolean) as T[];
+    return raw
+      .map((item, idx) =>
+        item && typeof item === 'object'
+          ? ({ ...item, id: (item as T).id || String(idx) } as T)
+          : null
+      )
+      .filter(Boolean) as T[];
   }
   if (typeof raw === 'object') {
-    return Object.values(raw as Record<string, T>).filter(Boolean);
+    return Object.entries(raw as Record<string, T>)
+      .map(([key, item]) =>
+        item && typeof item === 'object'
+          ? ({ ...item, id: item.id || key } as T)
+          : null
+      )
+      .filter(Boolean) as T[];
   }
-  return fallback;
+  return useFallbackWhenMissing ? fallback : [];
 }
 
 function normalizeBundle(raw: unknown, fallback: ViewerBundle): ViewerBundle {
@@ -69,7 +85,7 @@ function normalizeBundle(raw: unknown, fallback: ViewerBundle): ViewerBundle {
       ...fallback.banner,
       ...(obj.banner ?? {}),
     },
-    sections: normalizeCollection(obj.sections, fallback.sections),
+    sections: normalizeCollection(obj.sections, fallback.sections, true),
     translations: {
       ...fallback.translations,
       ...(obj.translations ?? {}),
@@ -88,14 +104,20 @@ export function buildStateFromPortalSnapshot(
     ? { ...fallback.projectInfo, ...(rawPortal.projectInfo as Partial<ProjectInfo>) }
     : fallback.projectInfo;
 
+  const isPortalInitialized = Boolean(
+    rawPortal.published || rawPortal.projectInfo || rawPortal.draft
+  );
+
   const categories = normalizeCollection<MaterialCategory>(
     rawPortal.categories,
-    fallback.categories
+    fallback.categories,
+    !isPortalInitialized
   );
 
   const contributors = normalizeCollection<Contributor>(
     rawPortal.contributors,
-    fallback.contributors
+    fallback.contributors,
+    !isPortalInitialized
   ).sort(
     (a, b) =>
       new Date(b.contributedAt).getTime() - new Date(a.contributedAt).getTime()
@@ -107,11 +129,15 @@ export function buildStateFromPortalSnapshot(
     : cloneBundleAs(published, 'draft');
 
   const admins = isAdminAuthenticated
-    ? normalizeCollection<AdminUserRecord>(rawPortal.admins, fallback.admins)
+    ? normalizeCollection<AdminUserRecord>(rawPortal.admins, fallback.admins, true)
     : fallback.admins;
 
   const auditLogs = isAdminAuthenticated
-    ? normalizeCollection<SecurityAuditLog>(rawPortal.auditLogs, fallback.auditLogs)
+    ? normalizeCollection<SecurityAuditLog>(
+        rawPortal.auditLogs,
+        fallback.auditLogs,
+        false
+      )
         .slice()
         .sort(
           (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -198,9 +224,53 @@ export async function saveFirebaseProjectInfo(projectInfo: ProjectInfo): Promise
   await set(ref(rtdb, 'portal/projectInfo'), sanitizeForRtdb(projectInfo));
 }
 
-export async function saveFirebaseCategory(category: MaterialCategory): Promise<void> {
+async function upsertFirebaseCollectionItem<T extends { id: string }>(
+  collectionPath: 'categories' | 'contributors',
+  item: T
+): Promise<void> {
   if (!rtdb) return;
-  await set(ref(rtdb, `portal/categories/${category.id}`), sanitizeForRtdb(category));
+  const colRef = ref(rtdb, `portal/${collectionPath}`);
+  const updates: Record<string, unknown> = {
+    [item.id]: sanitizeForRtdb(item),
+  };
+
+  try {
+    const snap = await get(colRef);
+    if (snap.exists()) {
+      const val = snap.val();
+      if (Array.isArray(val)) {
+        val.forEach((entry, idx) => {
+          if (
+            entry &&
+            typeof entry === 'object' &&
+            (entry as { id?: string }).id === item.id &&
+            String(idx) !== item.id
+          ) {
+            updates[String(idx)] = null;
+          }
+        });
+      } else if (val && typeof val === 'object') {
+        for (const [key, entry] of Object.entries(val as Record<string, unknown>)) {
+          if (
+            key !== item.id &&
+            entry &&
+            typeof entry === 'object' &&
+            (entry as { id?: string }).id === item.id
+          ) {
+            updates[key] = null;
+          }
+        }
+      }
+    }
+  } catch {
+    // Fallback to direct key write below if collection read fails
+  }
+
+  await update(colRef, updates);
+}
+
+export async function saveFirebaseCategory(category: MaterialCategory): Promise<void> {
+  await upsertFirebaseCollectionItem('categories', category);
 }
 
 export async function saveFirebaseCategoriesOrder(
@@ -213,22 +283,56 @@ export async function saveFirebaseCategoriesOrder(
   );
 }
 
-export async function deleteFirebaseCategory(id: string): Promise<void> {
+async function deleteFirebaseCollectionItem(
+  collectionPath: 'categories' | 'contributors',
+  id: string
+): Promise<void> {
   if (!rtdb) return;
-  await remove(ref(rtdb, `portal/categories/${id}`));
+  const colRef = ref(rtdb, `portal/${collectionPath}`);
+  const snap = await get(colRef);
+  if (!snap.exists()) return;
+
+  const val = snap.val();
+  const updates: Record<string, null> = {};
+
+  if (Array.isArray(val)) {
+    val.forEach((item, idx) => {
+      if (
+        item &&
+        typeof item === 'object' &&
+        ((item as { id?: string }).id === id || String(idx) === id)
+      ) {
+        updates[String(idx)] = null;
+      }
+    });
+  } else if (val && typeof val === 'object') {
+    for (const [key, item] of Object.entries(val as Record<string, unknown>)) {
+      const itemId =
+        item && typeof item === 'object' ? (item as { id?: string }).id : undefined;
+      if (key === id || itemId === id) {
+        updates[key] = null;
+      }
+    }
+  }
+
+  if (Object.keys(updates).length > 0) {
+    await update(colRef, updates);
+    return;
+  }
+
+  await remove(ref(rtdb, `portal/${collectionPath}/${id}`));
+}
+
+export async function deleteFirebaseCategory(id: string): Promise<void> {
+  await deleteFirebaseCollectionItem('categories', id);
 }
 
 export async function saveFirebaseContributor(contributor: Contributor): Promise<void> {
-  if (!rtdb) return;
-  await set(
-    ref(rtdb, `portal/contributors/${contributor.id}`),
-    sanitizeForRtdb(contributor)
-  );
+  await upsertFirebaseCollectionItem('contributors', contributor);
 }
 
 export async function deleteFirebaseContributor(id: string): Promise<void> {
-  if (!rtdb) return;
-  await remove(ref(rtdb, `portal/contributors/${id}`));
+  await deleteFirebaseCollectionItem('contributors', id);
 }
 
 export async function saveFirebaseDraft(draft: ViewerBundle): Promise<void> {

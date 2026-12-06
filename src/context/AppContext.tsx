@@ -467,14 +467,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteCategory = useCallback(
     async (id: string) => {
+      const previousCategories = stateRef.current.categories;
       commitState((prev) => ({
         ...prev,
         categories: prev.categories.filter((c) => c.id !== id),
       }));
       if (useFirebase) {
-        await deleteFirebaseCategory(id).catch(() => {});
+        try {
+          await deleteFirebaseCategory(id);
+        } catch (err) {
+          commitState((prev) => ({ ...prev, categories: previousCategories }));
+          showToast(
+            err instanceof Error
+              ? `Could not delete category from Firebase: ${err.message}`
+              : 'Could not delete category from Firebase'
+          );
+          return;
+        }
       } else if (useSupabase && supabase && !id.startsWith('cat-')) {
-        await supabase.from('material_categories').delete().eq('id', id);
+        const { error } = await supabase.from('material_categories').delete().eq('id', id);
+        if (error) {
+          commitState((prev) => ({ ...prev, categories: previousCategories }));
+          showToast(`Could not delete category: ${error.message}`);
+          return;
+        }
       }
       broadcastPublishedUpdate();
       showToast('Material category removed');
@@ -543,14 +559,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteContributor = useCallback(
     async (id: string) => {
+      const previousContributors = stateRef.current.contributors;
       commitState((prev) => ({
         ...prev,
         contributors: prev.contributors.filter((c) => c.id !== id),
       }));
       if (useFirebase) {
-        await deleteFirebaseContributor(id).catch(() => {});
+        try {
+          await deleteFirebaseContributor(id);
+        } catch (err) {
+          commitState((prev) => ({ ...prev, contributors: previousContributors }));
+          showToast(
+            err instanceof Error
+              ? `Could not remove contributor from Firebase: ${err.message}`
+              : 'Could not remove contributor from Firebase (check database rules)'
+          );
+          return;
+        }
       } else if (useSupabase && supabase && !id.startsWith('con-')) {
-        await supabase.from('contributors').delete().eq('id', id);
+        const { error } = await supabase.from('contributors').delete().eq('id', id);
+        if (error) {
+          commitState((prev) => ({ ...prev, contributors: previousContributors }));
+          showToast(`Could not remove contributor: ${error.message}`);
+          return;
+        }
       }
       broadcastPublishedUpdate();
       showToast('Contributor removed');

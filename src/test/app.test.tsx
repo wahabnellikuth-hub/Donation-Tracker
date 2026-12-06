@@ -678,4 +678,40 @@ describe('Donor Display Settings, Section Ordering & Migrations', () => {
     expect(adminViewState.draft.banner.headingMl).toBe('Firebase Draft Banner');
     expect(adminViewState.hasUnpublishedChanges).toBe(true);
   });
+
+  it('does not resurrect fallback contributors when all donors are deleted from an initialized Firebase snapshot and injects missing RTDB keys as id', () => {
+    const base = createInitialAppState();
+    const emptyContributorsPortal = {
+      projectInfo: base.projectInfo,
+      categories: Object.fromEntries(base.categories.map((c) => [c.id, c])),
+      contributors: undefined,
+      published: base.published,
+    };
+
+    const emptyState = buildStateFromPortalSnapshot(emptyContributorsPortal, true);
+    expect(emptyState.contributors).toEqual([]);
+
+    const keyMappedPortal = {
+      projectInfo: base.projectInfo,
+      published: base.published,
+      contributors: {
+        '-PushKey123': {
+          categoryId: 'cat-cement',
+          contributorName: 'അലി',
+          isAnonymous: false,
+          quantity: 1,
+          amount: 0,
+          noteMl: '',
+          noteEn: '',
+          contributedAt: '2026-12-06T08:00:00.000Z',
+          isVerified: true,
+          createdAt: '2026-12-06T08:00:00.000Z',
+        },
+      },
+    };
+
+    const mappedState = buildStateFromPortalSnapshot(keyMappedPortal, true);
+    expect(mappedState.contributors).toHaveLength(1);
+    expect(mappedState.contributors[0].id).toBe('-PushKey123');
+  });
 });
