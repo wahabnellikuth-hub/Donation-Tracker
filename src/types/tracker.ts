@@ -82,6 +82,7 @@ export interface Contributor {
   noteEn: string;
   contributedAt: string;
   isVerified: boolean;
+  syncedToCategory?: boolean;
   createdAt: string;
 }
 

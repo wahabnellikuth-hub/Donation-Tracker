@@ -1,6 +1,28 @@
 import { Contributor, MaterialCategory } from '../types/tracker';
 import { roundQuantity } from './formatters';
 
+const DEFAULT_SEEDED_CONTRIBUTOR_IDS = new Set([
+  'con-1',
+  'con-2',
+  'con-3',
+  'con-4',
+  'con-5',
+  'con-6',
+  'con-7',
+  'con-8',
+  'con-9',
+  'con-10',
+  'con-11',
+  'con-12',
+]);
+
+export function isContributorSyncedToCategory(contributor: Contributor): boolean {
+  return (
+    contributor.syncedToCategory === true ||
+    DEFAULT_SEEDED_CONTRIBUTOR_IDS.has(contributor.id)
+  );
+}
+
 export function getEffectiveContributorAmount(
   contributor: Contributor,
   category?: MaterialCategory
@@ -16,6 +38,46 @@ export function getEffectiveContributorAmount(
     return Math.round(contributor.quantity * category.unitPrice);
   }
   return 0;
+}
+
+/**
+ * Combines stored category totals with any verified contributors that were added
+ * before automatic category syncing (so existing donors reflect in category & total views).
+ */
+export function getEffectiveCategories(
+  categories: MaterialCategory[],
+  contributors: Contributor[]
+): MaterialCategory[] {
+  const catById = new Map(categories.map((c) => [c.id, c]));
+  const extras = new Map<string, { qty: number; amt: number }>();
+
+  for (const c of contributors) {
+    if (!c.isVerified || !c.categoryId || isContributorSyncedToCategory(c)) {
+      continue;
+    }
+    const cat = catById.get(c.categoryId);
+    const qty = Math.max(0, c.quantity || 0);
+    const amt = getEffectiveContributorAmount(c, cat);
+    if (qty === 0 && amt === 0) continue;
+
+    const current = extras.get(c.categoryId) ?? { qty: 0, amt: 0 };
+    extras.set(c.categoryId, {
+      qty: current.qty + qty,
+      amt: current.amt + amt,
+    });
+  }
+
+  if (extras.size === 0) return categories;
+
+  return categories.map((cat) => {
+    const extra = extras.get(cat.id);
+    if (!extra) return cat;
+    return {
+      ...cat,
+      collectedQty: Math.max(0, roundQuantity(cat.collectedQty + extra.qty)),
+      collectedAmount: Math.max(0, Math.round(cat.collectedAmount + extra.amt)),
+    };
+  });
 }
 
 export function applyContributorDeltaToCategories(
@@ -36,7 +98,12 @@ export function applyContributorDeltaToCategories(
     });
   };
 
-  if (prevContributor && prevContributor.isVerified && prevContributor.categoryId) {
+  if (
+    prevContributor &&
+    prevContributor.isVerified &&
+    prevContributor.categoryId &&
+    isContributorSyncedToCategory(prevContributor)
+  ) {
     const prevCat = catById.get(prevContributor.categoryId);
     addDelta(
       prevContributor.categoryId,

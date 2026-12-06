@@ -521,6 +521,7 @@ describe('Admin Dashboard Navigation & Auth', () => {
         noteEn: '',
         contributedAt: '2026-12-06T08:00:00.000Z',
         isVerified: true,
+        syncedToCategory: true,
         createdAt: '2026-12-06T08:00:00.000Z',
       },
       ...state.contributors,
@@ -729,6 +730,7 @@ describe('Donor Display Settings, Section Ordering & Migrations', () => {
       noteEn: '',
       contributedAt: '2026-12-06T09:00:00.000Z',
       isVerified: true,
+      syncedToCategory: true,
       createdAt: '2026-12-06T09:00:00.000Z',
     };
 
@@ -809,9 +811,7 @@ describe('Donor Display Settings, Section Ordering & Migrations', () => {
       </MemoryRouter>
     );
 
-    const progressDonorSummary = screen.getByTestId('donors-to-total-summary');
-    expect(progressDonorSummary).toHaveTextContent('₹6,94,550');
-    expect(progressDonorSummary).toHaveTextContent('75%');
+    expect(screen.queryByTestId('donors-to-total-summary')).not.toBeInTheDocument();
 
     const sectionDonorSummary = screen.getByTestId('contributors-section-total');
     expect(sectionDonorSummary).toHaveTextContent('₹6,94,550');
@@ -848,5 +848,67 @@ describe('Donor Display Settings, Section Ordering & Migrations', () => {
     expect(screen.getByText('₹42,000')).toBeInTheDocument();
     expect(screen.queryByTestId('donors-to-total-summary')).not.toBeInTheDocument();
     expect(screen.queryByTestId('contributors-section-total')).not.toBeInTheDocument();
+  });
+
+  it('includes previously added unsynced contributors in category counts, total collected spotlight, and remaining without double-counting', () => {
+    const state = createInitialAppState();
+    const unsyncedExistingDonor = {
+      id: 'con-1765000001',
+      categoryId: 'cat-cement',
+      contributorName: 'ഹമീദ് എം',
+      isAnonymous: false,
+      quantity: 100,
+      amount: 0,
+      noteMl: '',
+      noteEn: '',
+      contributedAt: '2026-12-06T12:00:00.000Z',
+      isVerified: true,
+      createdAt: '2026-12-06T12:00:00.000Z',
+    };
+
+    const alreadySyncedDonor = {
+      id: 'con-1765000002',
+      categoryId: 'cat-cash',
+      contributorName: 'റഷീദ്',
+      isAnonymous: false,
+      quantity: 1,
+      amount: 5000,
+      noteMl: '',
+      noteEn: '',
+      contributedAt: '2026-12-06T12:05:00.000Z',
+      isVerified: true,
+      syncedToCategory: true,
+      createdAt: '2026-12-06T12:05:00.000Z',
+    };
+
+    render(
+      <MemoryRouter>
+        <PublicViewer
+          bundle={state.published}
+          projectInfo={state.projectInfo}
+          categories={state.categories}
+          contributors={[unsyncedExistingDonor, alreadySyncedDonor, ...state.contributors]}
+          lang="ml"
+        />
+      </MemoryRouter>
+    );
+
+    // 9,23,200 + (100 * 420 = 42,000) = 9,65,200 (alreadySyncedDonor is NOT double-counted)
+    expect(screen.getByTestId('collected-amount-spotlight')).toHaveTextContent('₹9,65,200');
+    // Remaining = 15,00,000 - 9,65,200 = 5,34,800
+    expect(screen.getByText('₹5,34,800')).toBeInTheDocument();
+    // Cement category collected qty = 315 + 100 = 415
+    expect(screen.getAllByText(/415/).length).toBeGreaterThan(0);
+
+    // Editing an unsynced donor adds its edited value once without subtracting from base category
+    const edited = applyContributorDeltaToCategories(
+      state.categories,
+      unsyncedExistingDonor,
+      { ...unsyncedExistingDonor, quantity: 110, syncedToCategory: true },
+      '2026-12-06T12:10:00.000Z'
+    );
+    const updatedCement = edited.categories.find((c) => c.id === 'cat-cement');
+    expect(updatedCement?.collectedQty).toBe(425);
+    expect(updatedCement?.collectedAmount).toBe(178500);
   });
 });

@@ -533,25 +533,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const previousContributors = stateRef.current.contributors;
       const previousCategories = stateRef.current.categories;
       const prevContributor = previousContributors.find((c) => c.id === contributor.id);
+      const syncedContributor: Contributor = {
+        ...contributor,
+        syncedToCategory: true,
+      };
       const { categories: nextCategories, changedCategories } =
         applyContributorDeltaToCategories(
           previousCategories,
           prevContributor,
-          contributor,
+          syncedContributor,
           now
         );
 
       commitState((prev) => {
-        const exists = prev.contributors.some((c) => c.id === contributor.id);
+        const exists = prev.contributors.some((c) => c.id === syncedContributor.id);
         const contributors = exists
-          ? prev.contributors.map((c) => (c.id === contributor.id ? contributor : c))
-          : [contributor, ...prev.contributors];
+          ? prev.contributors.map((c) =>
+              c.id === syncedContributor.id ? syncedContributor : c
+            )
+          : [syncedContributor, ...prev.contributors];
         return { ...prev, contributors, categories: nextCategories };
       });
       if (useFirebase) {
         try {
           await Promise.all([
-            saveFirebaseContributor(contributor),
+            saveFirebaseContributor(syncedContributor),
             ...changedCategories.map((cat) => saveFirebaseCategory(cat)),
           ]);
         } catch (err) {
@@ -570,16 +576,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } else if (useSupabase && supabase) {
         await Promise.all([
           supabase.from('contributors').upsert({
-            id: contributor.id.startsWith('con-') ? undefined : contributor.id,
-            category_id: contributor.categoryId || null,
-            contributor_name: contributor.contributorName,
-            is_anonymous: contributor.isAnonymous,
-            quantity: contributor.quantity,
-            amount: contributor.amount,
-            note_ml: contributor.noteMl,
-            note_en: contributor.noteEn,
-            contributed_at: contributor.contributedAt,
-            is_verified: contributor.isVerified,
+            id: syncedContributor.id.startsWith('con-') ? undefined : syncedContributor.id,
+            category_id: syncedContributor.categoryId || null,
+            contributor_name: syncedContributor.contributorName,
+            is_anonymous: syncedContributor.isAnonymous,
+            quantity: syncedContributor.quantity,
+            amount: syncedContributor.amount,
+            note_ml: syncedContributor.noteMl,
+            note_en: syncedContributor.noteEn,
+            contributed_at: syncedContributor.contributedAt,
+            is_verified: syncedContributor.isVerified,
           }),
           ...changedCategories.map((cat) => upsertSupabaseCategory(cat, now)),
         ]);

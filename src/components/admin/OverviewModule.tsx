@@ -10,7 +10,10 @@ import {
   Users,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { getEffectiveContributorAmount } from '../../utils/collectionSync';
+import {
+  getEffectiveCategories,
+  getEffectiveContributorAmount,
+} from '../../utils/collectionSync';
 import { calcPercentage, formatCurrency, formatLastUpdated } from '../../utils/formatters';
 
 interface OverviewModuleProps {
@@ -19,8 +22,9 @@ interface OverviewModuleProps {
 
 export const OverviewModule: React.FC<OverviewModuleProps> = ({ onNavigate }) => {
   const { state } = useApp();
-  const catMap = new Map(state.categories.map((c) => [c.id, c]));
-  const activeCats = state.categories.filter((c) => c.isActive);
+  const effectiveCats = getEffectiveCategories(state.categories, state.contributors);
+  const catMap = new Map(effectiveCats.map((c) => [c.id, c]));
+  const activeCats = effectiveCats.filter((c) => c.isActive);
   const collectedTotal = activeCats.reduce((s, c) => s + c.collectedAmount, 0);
   const targetTotal = state.projectInfo.targetAmount;
   const pct = calcPercentage(collectedTotal, targetTotal);

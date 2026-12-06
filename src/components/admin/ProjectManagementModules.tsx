@@ -2,7 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Pencil, Plus, Save, Search, Trash2, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Contributor, MaterialCategory, ProjectInfo } from '../../types/tracker';
-import { getEffectiveContributorAmount } from '../../utils/collectionSync';
+import {
+  getEffectiveCategories,
+  getEffectiveContributorAmount,
+} from '../../utils/collectionSync';
 import {
   calcPercentage,
   formatCurrency,
@@ -257,6 +260,9 @@ export const ProjectInfoModule: React.FC = () => {
 
 export const MaterialCategoriesModule: React.FC = () => {
   const { state, upsertCategory, deleteCategory, reorderCategories } = useApp();
+  const effectiveMap = new Map(
+    getEffectiveCategories(state.categories, state.contributors).map((c) => [c.id, c])
+  );
   const sorted = state.categories.slice().sort((a, b) => a.displayOrder - b.displayOrder);
 
   const [editing, setEditing] = useState<MaterialCategory | null>(null);
@@ -572,7 +578,9 @@ export const MaterialCategoriesModule: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
-              {sorted.map((cat, idx) => (
+              {sorted.map((cat, idx) => {
+                const displayCat = effectiveMap.get(cat.id) ?? cat;
+                return (
                 <tr key={cat.id} className="hover:bg-stone-50">
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-1">
@@ -599,12 +607,12 @@ export const MaterialCategoriesModule: React.FC = () => {
                   </td>
                   <td className="py-3 px-4">
                     <p className="font-semibold">
-                      {formatQuantity(cat.collectedQty, 'indian')} /{' '}
-                      {formatQuantity(cat.targetQty, 'indian')} {cat.unitMl}
+                      {formatQuantity(displayCat.collectedQty, 'indian')} /{' '}
+                      {formatQuantity(displayCat.targetQty, 'indian')} {cat.unitMl}
                     </p>
                     <div className="flex flex-wrap items-center gap-1.5 mt-1">
                       <span className="text-xs text-emerald-700 font-bold mr-1">
-                        {calcPercentage(cat.collectedQty, cat.targetQty)}%
+                        {calcPercentage(displayCat.collectedQty, displayCat.targetQty)}%
                       </span>
                       {cat.allowHalf !== false && (
                         <>
@@ -638,13 +646,13 @@ export const MaterialCategoriesModule: React.FC = () => {
                     </div>
                   </td>
                   <td className="py-3 px-4">
-                    {cat.collectedAmount > 0 || cat.estimatedBudget > 0 ? (
+                    {displayCat.collectedAmount > 0 || displayCat.estimatedBudget > 0 ? (
                       <>
                         <p className="font-bold text-emerald-700">
-                          {formatCurrency(cat.collectedAmount, 'indian', 'en')}
+                          {formatCurrency(displayCat.collectedAmount, 'indian', 'en')}
                         </p>
                         <p className="text-xs text-stone-500">
-                          Est: {formatCurrency(cat.estimatedBudget, 'indian', 'en')}
+                          Est: {formatCurrency(displayCat.estimatedBudget, 'indian', 'en')}
                         </p>
                       </>
                     ) : (
@@ -681,7 +689,8 @@ export const MaterialCategoriesModule: React.FC = () => {
                     </button>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -755,7 +764,7 @@ export const ContributorsModule: React.FC = () => {
   const verifiedContributorsTotal = state.contributors
     .filter((c) => c.isVerified)
     .reduce((sum, c) => sum + getEffectiveContributorAmount(c, catMap.get(c.categoryId)), 0);
-  const overallCollectedTotal = state.categories
+  const overallCollectedTotal = getEffectiveCategories(state.categories, state.contributors)
     .filter((c) => c.isActive)
     .reduce((sum, c) => sum + c.collectedAmount, 0);
 
@@ -1173,7 +1182,9 @@ export const ContributorsModule: React.FC = () => {
 
 export const CollectionSummaryModule: React.FC = () => {
   const { state } = useApp();
-  const active = state.categories.filter((c) => c.isActive);
+  const active = getEffectiveCategories(state.categories, state.contributors).filter(
+    (c) => c.isActive
+  );
   const totalEst = active.reduce((s, c) => s + c.estimatedBudget, 0);
   const totalCol = active.reduce((s, c) => s + c.collectedAmount, 0);
 
