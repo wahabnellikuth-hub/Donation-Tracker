@@ -727,8 +727,8 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
                 <strong>{footerTitle}</strong>
               </p>
               <p className="opacity-85">{footerAddress}</p>
-              <p className="pt-2 text-xs opacity-70">
-                {t('project_title', projectInfo.titleMl, projectInfo.titleEn)}
+              <p className="pt-2 text-[10px] opacity-35">
+                Created by Mohammed Abdul Wahab M C
               </p>
             </div>
           </footer>
