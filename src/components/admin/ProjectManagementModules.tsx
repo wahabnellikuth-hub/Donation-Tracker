@@ -1001,6 +1001,7 @@ export const ContributorsModule: React.FC = () => {
       <div className="sm:hidden space-y-3">
         {filteredContributors.map((c) => {
           const cat = catMap.get(c.categoryId);
+          const effectiveAmount = getEffectiveContributorAmount(c, cat);
           const isConfirming = confirmDeleteId === c.id;
           return (
             <div
@@ -1015,9 +1016,9 @@ export const ContributorsModule: React.FC = () => {
                     {cat?.unitMl ?? ''}
                   </p>
                 </div>
-                {c.amount > 0 && (
+                {effectiveAmount > 0 && (
                   <span className="font-extrabold text-sm text-emerald-700 shrink-0">
-                    {formatCurrency(c.amount, 'indian', 'en')}
+                    {formatCurrency(effectiveAmount, 'indian', 'en')}
                   </span>
                 )}
               </div>
@@ -1083,6 +1084,7 @@ export const ContributorsModule: React.FC = () => {
             <tbody className="divide-y divide-stone-100">
               {filteredContributors.map((c) => {
                 const cat = catMap.get(c.categoryId);
+                const effectiveAmount = getEffectiveContributorAmount(c, cat);
                 const isConfirming = confirmDeleteId === c.id;
                 return (
                   <tr key={c.id} className="hover:bg-stone-50">
@@ -1108,7 +1110,7 @@ export const ContributorsModule: React.FC = () => {
                       {formatQuantity(c.quantity, 'indian')} {cat?.unitMl ?? ''}
                     </td>
                     <td className="py-3 px-4 font-bold text-emerald-700">
-                      {c.amount > 0 ? formatCurrency(c.amount, 'indian', 'en') : '—'}
+                      {effectiveAmount > 0 ? formatCurrency(effectiveAmount, 'indian', 'en') : '—'}
                     </td>
                     <td className="py-3 px-4 text-right">
                       <div className="inline-flex items-center justify-end gap-2">

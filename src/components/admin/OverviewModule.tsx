@@ -10,6 +10,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { getEffectiveContributorAmount } from '../../utils/collectionSync';
 import { calcPercentage, formatCurrency, formatLastUpdated } from '../../utils/formatters';
 
 interface OverviewModuleProps {
@@ -18,6 +19,7 @@ interface OverviewModuleProps {
 
 export const OverviewModule: React.FC<OverviewModuleProps> = ({ onNavigate }) => {
   const { state } = useApp();
+  const catMap = new Map(state.categories.map((c) => [c.id, c]));
   const activeCats = state.categories.filter((c) => c.isActive);
   const collectedTotal = activeCats.reduce((s, c) => s + c.collectedAmount, 0);
   const targetTotal = state.projectInfo.targetAmount;
@@ -179,21 +181,24 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({ onNavigate }) =>
           </button>
         </div>
         <div className="divide-y divide-stone-100">
-          {state.contributors.slice(0, 5).map((c) => (
-            <div key={c.id} className="py-3 flex items-center justify-between gap-3 text-sm">
-              <div>
-                <p className="font-semibold text-stone-900">
-                  {c.isAnonymous ? `${c.contributorName} (Anonymous)` : c.contributorName}
-                </p>
-                <p className="text-xs text-stone-500">
-                  {formatLastUpdated(c.contributedAt, 'en')}
-                </p>
+          {state.contributors.slice(0, 5).map((c) => {
+            const effectiveAmt = getEffectiveContributorAmount(c, catMap.get(c.categoryId));
+            return (
+              <div key={c.id} className="py-3 flex items-center justify-between gap-3 text-sm">
+                <div>
+                  <p className="font-semibold text-stone-900">
+                    {c.isAnonymous ? `${c.contributorName} (Anonymous)` : c.contributorName}
+                  </p>
+                  <p className="text-xs text-stone-500">
+                    {formatLastUpdated(c.contributedAt, 'en')}
+                  </p>
+                </div>
+                <span className="font-extrabold text-emerald-700">
+                  {effectiveAmt > 0 ? formatCurrency(effectiveAmt, 'indian', 'en') : '—'}
+                </span>
               </div>
-              <span className="font-extrabold text-emerald-700">
-                {formatCurrency(c.amount, 'indian', 'en')}
-              </span>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>

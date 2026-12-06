@@ -67,7 +67,11 @@ export const ContributorsSection: React.FC<ContributorsSectionProps> = ({
 
     const sorted = list.slice();
     if (donorSettings.sortBy === 'highest') {
-      sorted.sort((a, b) => b.amount - a.amount);
+      sorted.sort(
+        (a, b) =>
+          getEffectiveContributorAmount(b, categoryMap.get(b.categoryId)) -
+          getEffectiveContributorAmount(a, categoryMap.get(a.categoryId))
+      );
     } else if (donorSettings.sortBy === 'alphabetical') {
       sorted.sort((a, b) => a.contributorName.localeCompare(b.contributorName));
     } else {
@@ -78,7 +82,7 @@ export const ContributorsSection: React.FC<ContributorsSectionProps> = ({
     }
 
     return sorted;
-  }, [contributors, donorSettings.showAnonymous, donorSettings.sortBy, selectedCategoryId]);
+  }, [categoryMap, contributors, donorSettings.showAnonymous, donorSettings.sortBy, selectedCategoryId]);
 
   const displayedList = processedContributors.slice(
     0,
