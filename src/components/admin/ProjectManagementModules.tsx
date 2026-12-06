@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowDown, ArrowUp, Plus, Save, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Pencil, Plus, Save, Search, Trash2, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Contributor, MaterialCategory, ProjectInfo } from '../../types/tracker';
 import { calcPercentage, formatCurrency } from '../../utils/formatters';
@@ -530,6 +530,9 @@ export const ContributorsModule: React.FC = () => {
   const catMap = new Map(state.categories.map((c) => [c.id, c]));
 
   const [editing, setEditing] = useState<Contributor | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
 
   const startNew = () => {
     setEditing({
@@ -557,137 +560,289 @@ export const ContributorsModule: React.FC = () => {
     setEditing(null);
   };
 
+  const handleConfirmDelete = async (id: string) => {
+    await deleteContributor(id);
+    setConfirmDeleteId(null);
+  };
+
+  const filteredContributors = state.contributors.filter((c) => {
+    if (categoryFilter !== 'all' && c.categoryId !== categoryFilter) return false;
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    const cat = catMap.get(c.categoryId);
+    return (
+      c.contributorName.toLowerCase().includes(q) ||
+      c.noteMl.toLowerCase().includes(q) ||
+      (cat?.nameMl.toLowerCase().includes(q) ?? false)
+    );
+  });
+
   const selectedCat = editing ? catMap.get(editing.categoryId) : undefined;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-extrabold text-stone-900">Contributors</h2>
+          <h2 className="text-lg font-extrabold text-stone-900">
+            Contributors ({state.contributors.length})
+          </h2>
           <p className="text-xs text-stone-500">
-            Record contributions in Malayalam, English, or mixed text with flexible units (Load /
-            Kg / Bag / Unit).
+            Add, edit, or remove contributors from the list. Changes sync automatically.
           </p>
         </div>
         <button
           type="button"
           onClick={startNew}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-xs"
         >
           <Plus className="w-4 h-4" />
           Add Contributor
         </button>
       </div>
 
-      {editing && (
-        <form
-          onSubmit={handleSave}
-          className="bg-white rounded-2xl p-5 border-2 border-emerald-500 space-y-4 shadow-md"
+      {/* Search & Category Filter */}
+      <div className="bg-white rounded-2xl p-3.5 border border-stone-200 flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search contributor name, note, or material..."
+            className="w-full pl-9 pr-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          />
+        </div>
+        <select
+          value={categoryFilter}
+          onChange={(e) => setCategoryFilter(e.target.value)}
+          aria-label="Filter contributors by category"
+          className="px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white"
         >
-          <h3 className="font-bold text-sm">Contributor Details</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">
-                Donor Name (Malayalam / English)
-              </label>
-              <input
-                required
-                value={editing.contributorName}
-                onChange={(e) => setEditing({ ...editing, contributorName: e.target.value })}
-                placeholder="Name in Malayalam or English"
-                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm lang-ml"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">Category</label>
-              <select
-                value={editing.categoryId}
-                onChange={(e) => setEditing({ ...editing, categoryId: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
+          <option value="all">All Categories</option>
+          {state.categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nameMl}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Add / Edit Contributor Modal */}
+      {editing && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Edit Contributor"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4"
+        >
+          <form
+            onSubmit={handleSave}
+            className="bg-white rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto space-y-4 shadow-2xl border border-stone-200"
+          >
+            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+              <h3 className="font-extrabold text-base text-stone-900">
+                {state.contributors.some((c) => c.id === editing.id)
+                  ? 'Edit Contributor'
+                  : 'Add Contributor'}
+              </h3>
+              <button
+                type="button"
+                aria-label="Close contributor editor"
+                onClick={() => setEditing(null)}
+                className="p-2 rounded-full hover:bg-stone-100 text-stone-600"
               >
-                {state.categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nameMl} ({c.unitMl})
-                  </option>
-                ))}
-              </select>
+                <X className="w-5 h-5" />
+              </button>
             </div>
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">
-                Quantity ({selectedCat?.unitMl ?? 'Units'})
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-stone-700 mb-1">
+                  Donor Name (Malayalam / English)
+                </label>
+                <input
+                  required
+                  value={editing.contributorName}
+                  onChange={(e) =>
+                    setEditing({ ...editing, contributorName: e.target.value })
+                  }
+                  placeholder="Name in Malayalam or English"
+                  className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm lang-ml"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">Category</label>
+                <select
+                  value={editing.categoryId}
+                  onChange={(e) => setEditing({ ...editing, categoryId: e.target.value })}
+                  className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm"
+                >
+                  {state.categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nameMl} ({c.unitMl})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">
+                  Quantity ({selectedCat?.unitMl ?? 'Units'})
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  min={0}
+                  value={editing.quantity}
+                  onChange={(e) =>
+                    setEditing({ ...editing, quantity: Number(e.target.value) })
+                  }
+                  className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">
+                  Amount (₹ — optional for material loads)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={editing.amount}
+                  onChange={(e) =>
+                    setEditing({ ...editing, amount: Number(e.target.value) })
+                  }
+                  className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">
+                  Note (Optional — Malayalam / English Mixed)
+                </label>
+                <input
+                  value={editing.noteMl}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      noteMl: e.target.value,
+                      noteEn: e.target.value,
+                    })
+                  }
+                  placeholder="e.g. 2 Load Bricks / 50 ചാക്ക് സിമന്റ്"
+                  className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm lang-ml"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-6 text-xs font-semibold pt-1">
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={editing.isAnonymous}
+                  onChange={(e) =>
+                    setEditing({ ...editing, isAnonymous: e.target.checked })
+                  }
+                />
+                Anonymous Contributor
               </label>
-              <input
-                type="number"
-                step="any"
-                min={0}
-                value={editing.quantity}
-                onChange={(e) => setEditing({ ...editing, quantity: Number(e.target.value) })}
-                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">
-                Amount (₹ — optional for material loads)
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={editing.isVerified}
+                  onChange={(e) =>
+                    setEditing({ ...editing, isVerified: e.target.checked })
+                  }
+                />
+                Verified (Visible on Public Site)
               </label>
-              <input
-                type="number"
-                min={0}
-                value={editing.amount}
-                onChange={(e) => setEditing({ ...editing, amount: Number(e.target.value) })}
-                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
-              />
             </div>
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-bold text-stone-700 mb-1">
-                Note (Optional — Malayalam / English Mixed)
-              </label>
-              <input
-                value={editing.noteMl}
-                onChange={(e) =>
-                  setEditing({ ...editing, noteMl: e.target.value, noteEn: e.target.value })
-                }
-                placeholder="e.g. 2 Load Bricks / 50 ചാക്ക് സിമന്റ്"
-                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm lang-ml"
-              />
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-stone-100">
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="px-4 py-2.5 rounded-xl border border-stone-300 text-xs font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"
+              >
+                Save Contributor
+              </button>
             </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-6 text-xs font-semibold">
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={editing.isAnonymous}
-                onChange={(e) => setEditing({ ...editing, isAnonymous: e.target.checked })}
-              />
-              Anonymous Contributor
-            </label>
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={editing.isVerified}
-                onChange={(e) => setEditing({ ...editing, isVerified: e.target.checked })}
-              />
-              Verified (Visible on Public Site)
-            </label>
-          </div>
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setEditing(null)}
-              className="px-4 py-2 rounded-xl border border-stone-300 text-xs font-bold"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold"
-            >
-              Save Contributor
-            </button>
-          </div>
-        </form>
+          </form>
+        </div>
       )}
 
-      <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
+      {/* Mobile Card List (no horizontal scrolling needed) */}
+      <div className="sm:hidden space-y-3">
+        {filteredContributors.map((c) => {
+          const cat = catMap.get(c.categoryId);
+          const isConfirming = confirmDeleteId === c.id;
+          return (
+            <div
+              key={c.id}
+              className="bg-white rounded-2xl p-4 border border-stone-200 space-y-2.5 shadow-xs"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-bold text-stone-900 lang-ml">{c.contributorName}</p>
+                  <p className="text-xs text-stone-600 mt-0.5 lang-ml">
+                    {cat ? cat.nameMl : '—'} • {c.quantity} {cat?.unitMl ?? ''}
+                  </p>
+                </div>
+                {c.amount > 0 && (
+                  <span className="font-extrabold text-sm text-emerald-700 shrink-0">
+                    {formatCurrency(c.amount, 'indian', 'en')}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-stone-100">
+                <button
+                  type="button"
+                  onClick={() => setEditing(c)}
+                  className="flex-1 min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  Edit
+                </button>
+
+                {isConfirming ? (
+                  <div className="flex-1 flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleConfirmDelete(c.id)}
+                      className="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-bold"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(null)}
+                      className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-stone-300 text-xs font-bold text-stone-700"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteId(c.id)}
+                    className="flex-1 min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Remove
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Tablet & Desktop Table */}
+      <div className="hidden sm:block bg-white rounded-2xl border border-stone-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
@@ -700,13 +855,14 @@ export const ContributorsModule: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
-              {state.contributors.map((c) => {
+              {filteredContributors.map((c) => {
                 const cat = catMap.get(c.categoryId);
+                const isConfirming = confirmDeleteId === c.id;
                 return (
                   <tr key={c.id} className="hover:bg-stone-50">
                     <td className="py-3 px-4">
                       <p className="font-bold text-stone-900 lang-ml">{c.contributorName}</p>
-                      <div className="flex items-center gap-2 text-xs text-stone-500">
+                      <div className="flex items-center gap-2 text-xs text-stone-500 mt-0.5">
                         {c.isAnonymous && (
                           <span className="px-2 py-0.5 rounded bg-stone-200 text-stone-700 font-semibold">
                             Anonymous
@@ -728,25 +884,55 @@ export const ContributorsModule: React.FC = () => {
                     <td className="py-3 px-4 font-bold text-emerald-700">
                       {c.amount > 0 ? formatCurrency(c.amount, 'indian', 'en') : '—'}
                     </td>
-                    <td className="py-3 px-4 text-right space-x-2">
-                      <button
-                        type="button"
-                        onClick={() => setEditing(c)}
-                        className="text-xs font-bold text-emerald-700 hover:underline"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => deleteContributor(c.id)}
-                        className="text-xs font-bold text-red-600 hover:underline inline-flex items-center gap-1"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                    <td className="py-3 px-4 text-right">
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditing(c)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-200"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          Edit
+                        </button>
+                        {isConfirming ? (
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleConfirmDelete(c.id)}
+                              className="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold"
+                            >
+                              Confirm
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="px-2 py-1.5 rounded-lg border border-stone-300 text-stone-700 text-xs font-bold"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(c.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold border border-red-200"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            Remove
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
               })}
+              {filteredContributors.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="py-8 text-center text-xs text-stone-500">
+                    No matching contributors found.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

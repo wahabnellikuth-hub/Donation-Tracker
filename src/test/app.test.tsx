@@ -334,6 +334,50 @@ describe('Admin Dashboard Navigation & Auth', () => {
 
     expect(await screen.findByText('കരിങ്കല്ല് (Granite)')).toBeInTheDocument();
   });
+
+  it('allows searching, editing, and removing contributors from the Admin list', async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    sessionStorage.setItem('cmh_local_admin_session', 'true');
+
+    render(
+      <AppProvider>
+        <MemoryRouter>
+          <AdminDashboard />
+        </MemoryRouter>
+      </AppProvider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Contributors' }));
+    const searchInput = screen.getByPlaceholderText(
+      'Search contributor name, note, or material...'
+    );
+    fireEvent.change(searchInput, { target: { value: 'UAE' } });
+
+    expect(screen.getAllByText('ചുണ്ടമണ്ണ പ്രവാസി കൂട്ടായ്മ (UAE)').length).toBeGreaterThan(0);
+
+    // Edit contributor via modal
+    fireEvent.click(screen.getAllByRole('button', { name: /Edit/i })[0]);
+    const dialog = screen.getByRole('dialog', { name: 'Edit Contributor' });
+    const donorInput = within(dialog).getByPlaceholderText('Name in Malayalam or English');
+    fireEvent.change(donorInput, { target: { value: 'ചുണ്ടമണ്ണ പ്രവാസി കൂട്ടായ്മ (Updated)' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save Contributor' }));
+
+    fireEvent.change(searchInput, { target: { value: 'Updated' } });
+    expect(
+      await screen.findAllByText('ചുണ്ടമണ്ണ പ്രവാസി കൂട്ടായ്മ (Updated)')
+    ).not.toHaveLength(0);
+
+    // Remove contributor with confirmation
+    fireEvent.click(screen.getAllByRole('button', { name: /Remove/i })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Confirm' })[0]);
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText('ചുണ്ടമണ്ണ പ്രവാസി കൂട്ടായ്മ (Updated)')
+      ).not.toBeInTheDocument();
+    });
+  });
 });
 
 describe('Donor Display Settings, Section Ordering & Migrations', () => {
