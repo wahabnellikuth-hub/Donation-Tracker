@@ -1140,5 +1140,9 @@ describe('Donor Display Settings, Section Ordering & Migrations', () => {
     expect(offeredRow).toHaveAttribute('data-paid', 'false');
     expect(offeredRow?.className).not.toContain('border-l-emerald-600');
     expect(within(offeredRow!).queryByTestId('contributor-paid-badge')).not.toBeInTheDocument();
+
+    const paidCashBox = screen.getByTestId('paid-cash-box');
+    expect(paidCashBox).toHaveTextContent('ലഭിച്ച ക്യാഷ്');
+    expect(paidCashBox).toHaveTextContent('₹42,000');
   });
 });

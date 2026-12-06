@@ -15,7 +15,10 @@ import {
   ViewerBundle,
   ViewerSectionConfig,
 } from '../../types/tracker';
-import { getEffectiveCategories } from '../../utils/collectionSync';
+import {
+  getEffectiveCategories,
+  getEffectiveContributorAmount,
+} from '../../utils/collectionSync';
 import {
   buildWhatsAppUrl,
   calcPercentage,
@@ -88,11 +91,16 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
   );
 
   const totals = useMemo(() => {
+    const categoryMap = new Map(effectiveCategories.map((c) => [c.id, c]));
     const totalEstimated = activeCategories.reduce((acc, c) => acc + c.estimatedBudget, 0);
     const totalCollectedFromCategories = activeCategories.reduce(
       (acc, c) => acc + c.collectedAmount,
       0
     );
+    const paidAmount = contributors.reduce((acc, c) => {
+      if (!c.isVerified || !c.isPaid) return acc;
+      return acc + getEffectiveContributorAmount(c, categoryMap.get(c.categoryId));
+    }, 0);
     const target = projectInfo.targetAmount > 0 ? projectInfo.targetAmount : totalEstimated;
     const collected = totalCollectedFromCategories;
     const remaining = Math.max(0, target - collected);
@@ -108,11 +116,12 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
     return {
       target,
       collected,
+      paidAmount,
       remaining,
       pct,
       latestUpdate,
     };
-  }, [activeCategories, contributors, projectInfo.targetAmount, projectInfo.updatedAt]);
+  }, [activeCategories, contributors, effectiveCategories, projectInfo.targetAmount, projectInfo.updatedAt]);
 
   const orderedVisibleSections = useMemo(
     () =>
@@ -338,8 +347,12 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
                   heightClass="h-3.5 sm:h-4"
                 />
 
-                {/* Quiet Small-Size Informational Row for Target, Percentage & Remaining */}
-                <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3 text-center">
+                {/* Quiet Small-Size Informational Row for Target, Percentage, Remaining & Paid Cash */}
+                <div
+                  className={`mt-4 grid gap-2 sm:gap-3 text-center ${
+                    h.showMoney ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-1'
+                  }`}
+                >
                   {h.showMoney && (
                     <div className="rounded-xl py-2 px-2 sm:px-3 bg-stone-50 border border-stone-200/70">
                       <p className="text-[11px] sm:text-xs font-medium text-stone-500">
@@ -367,6 +380,20 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
                       </p>
                       <p className="text-xs sm:text-sm font-semibold text-stone-700 mt-0.5 tabular-nums">
                         {formatCurrency(totals.remaining, h.numFormat, lang)}
+                      </p>
+                    </div>
+                  )}
+
+                  {h.showMoney && (
+                    <div
+                      data-testid="paid-cash-box"
+                      className="rounded-xl py-2 px-2 sm:px-3 bg-emerald-50/70 border border-emerald-200/80"
+                    >
+                      <p className="text-[11px] sm:text-xs font-medium text-emerald-800">
+                        {t('paid_cash_label', 'ലഭിച്ച ക്യാഷ്', 'Paid Cash')}
+                      </p>
+                      <p className="text-xs sm:text-sm font-semibold text-emerald-700 mt-0.5 tabular-nums">
+                        {formatCurrency(totals.paidAmount, h.numFormat, lang)}
                       </p>
                     </div>
                   )}

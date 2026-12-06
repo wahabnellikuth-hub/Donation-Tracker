@@ -699,6 +699,7 @@ export function createDefaultTranslations(
     ['search_contributors_placeholder', 'പേര് അല്ലെങ്കിൽ വിഭാഗം തിരയുക...', 'Search by name or category...', 'contributors'],
     ['donors_total_label', 'സംഭാവകരിൽ നിന്ന്', 'From Donors', 'contributors'],
     ['paid_badge_label', 'നൽകി', 'Paid', 'contributors'],
+    ['paid_cash_label', 'ലഭിച്ച ക്യാഷ്', 'Paid Cash', 'progress'],
     ['no_sections_label', 'നിലവിൽ ദൃശ്യമായ വിഭാഗങ്ങൾ ഒന്നുമില്ല.', 'No viewer sections are currently active.', 'general'],
   ];
 
