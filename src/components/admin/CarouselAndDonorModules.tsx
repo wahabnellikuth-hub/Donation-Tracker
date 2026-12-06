@@ -296,7 +296,8 @@ export const DonorSettingsModule: React.FC = () => {
             [
               ['showNames', 'Show Donor Names (otherwise shows Well-wisher / അഭ്യുദയകാംക്ഷി)'],
               ['showQuantities', 'Show Contribution Quantities'],
-              ['showAmounts', 'Show Monetary Values (₹ — Optional, Off by default)'],
+              ['showAmounts', 'Show Monetary Values per Donor (₹) on Public Page'],
+              ['showDonorTotal', 'Show Donors Total toward Total Collected Amount on Public Page'],
               ['showAnonymous', 'Include Anonymous Contributors in List'],
               ['showViewAll', 'Show "View All Contributors" Button & Modal'],
             ] as const
@@ -308,7 +309,7 @@ export const DonorSettingsModule: React.FC = () => {
               <span className="text-xs font-bold text-stone-800 pr-2">{label}</span>
               <input
                 type="checkbox"
-                checked={donor[field]}
+                checked={field === 'showDonorTotal' ? donor.showDonorTotal !== false : donor[field]}
                 onChange={(e) => updateDonor({ [field]: e.target.checked })}
                 className="w-4 h-4 accent-emerald-700 shrink-0"
               />

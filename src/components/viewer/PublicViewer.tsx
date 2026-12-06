@@ -15,6 +15,7 @@ import {
   ViewerBundle,
   ViewerSectionConfig,
 } from '../../types/tracker';
+import { getEffectiveContributorAmount } from '../../utils/collectionSync';
 import {
   buildWhatsAppUrl,
   calcPercentage,
@@ -82,15 +83,22 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
   );
 
   const totals = useMemo(() => {
+    const categoryById = new Map(categories.map((c) => [c.id, c]));
+    const verifiedDonors = contributors.filter((c) => c.isVerified);
     const totalEstimated = activeCategories.reduce((acc, c) => acc + c.estimatedBudget, 0);
     const totalCollectedFromCategories = activeCategories.reduce(
       (acc, c) => acc + c.collectedAmount,
+      0
+    );
+    const donorCollected = verifiedDonors.reduce(
+      (acc, c) => acc + getEffectiveContributorAmount(c, categoryById.get(c.categoryId)),
       0
     );
     const target = projectInfo.targetAmount > 0 ? projectInfo.targetAmount : totalEstimated;
     const collected = totalCollectedFromCategories;
     const remaining = Math.max(0, target - collected);
     const pct = calcPercentage(collected, target);
+    const donorSharePct = calcPercentage(donorCollected, collected);
     const latestUpdate = [
       projectInfo.updatedAt,
       ...activeCategories.map((c) => c.updatedAt),
@@ -99,8 +107,17 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
       .sort()
       .reverse()[0];
 
-    return { target, collected, remaining, pct, latestUpdate };
-  }, [activeCategories, contributors, projectInfo.targetAmount, projectInfo.updatedAt]);
+    return {
+      target,
+      collected,
+      donorCollected,
+      donorCount: verifiedDonors.length,
+      donorSharePct,
+      remaining,
+      pct,
+      latestUpdate,
+    };
+  }, [activeCategories, categories, contributors, projectInfo.targetAmount, projectInfo.updatedAt]);
 
   const orderedVisibleSections = useMemo(
     () =>
@@ -367,6 +384,27 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
                       {formatLastUpdated(totals.latestUpdate, lang)}
                     </strong>
                   </span>
+                  {h.showMoney &&
+                    settings.donorSettings.showDonorTotal !== false &&
+                    totals.donorCollected > 0 && (
+                      <span
+                        data-testid="donors-to-total-summary"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-900 font-semibold tabular-nums"
+                      >
+                        <span>
+                          {t('donors_total_label', 'സംഭാവകരിൽ നിന്ന്', 'From Donors')} (
+                          {totals.donorCount}):
+                        </span>
+                        <strong className="font-extrabold text-emerald-800">
+                          {formatCurrency(totals.donorCollected, h.numFormat, lang)}
+                        </strong>
+                        {totals.collected > 0 && (
+                          <span className="text-[11px] text-emerald-700">
+                            ({totals.donorSharePct}%)
+                          </span>
+                        )}
+                      </span>
+                    )}
                 </div>
               </div>
             </div>

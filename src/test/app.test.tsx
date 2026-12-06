@@ -794,4 +794,59 @@ describe('Donor Display Settings, Section Ordering & Migrations', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Material Categories' }));
     expect(await screen.findByText(/315 1\/2 \/ 450/)).toBeInTheDocument();
   });
+
+  it('shows donors contribution toward total collected amount on the public view page and respects display toggles', () => {
+    const state = createInitialAppState();
+    const { rerender } = render(
+      <MemoryRouter>
+        <PublicViewer
+          bundle={state.published}
+          projectInfo={state.projectInfo}
+          categories={state.categories}
+          contributors={state.contributors}
+          lang="ml"
+        />
+      </MemoryRouter>
+    );
+
+    const progressDonorSummary = screen.getByTestId('donors-to-total-summary');
+    expect(progressDonorSummary).toHaveTextContent('₹6,94,550');
+    expect(progressDonorSummary).toHaveTextContent('75%');
+
+    const sectionDonorSummary = screen.getByTestId('contributors-section-total');
+    expect(sectionDonorSummary).toHaveTextContent('₹6,94,550');
+
+    // Individual donor amounts remain hidden until showAmounts is turned on
+    expect(screen.queryByText('₹42,000')).not.toBeInTheDocument();
+
+    // Turning on showAmounts reveals individual donor monetary values (including computed qty*unitPrice)
+    // and turning off showDonorTotal hides the donor-total summary bars
+    const toggledBundle = {
+      ...state.published,
+      settings: {
+        ...state.published.settings,
+        donorSettings: {
+          ...state.published.settings.donorSettings,
+          showAmounts: true,
+          showDonorTotal: false,
+        },
+      },
+    };
+
+    rerender(
+      <MemoryRouter>
+        <PublicViewer
+          bundle={toggledBundle}
+          projectInfo={state.projectInfo}
+          categories={state.categories}
+          contributors={state.contributors}
+          lang="ml"
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('₹42,000')).toBeInTheDocument();
+    expect(screen.queryByTestId('donors-to-total-summary')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('contributors-section-total')).not.toBeInTheDocument();
+  });
 });

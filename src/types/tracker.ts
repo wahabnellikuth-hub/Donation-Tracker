@@ -108,6 +108,7 @@ export interface DonorDisplaySettings {
   showNames: boolean;
   showQuantities: boolean;
   showAmounts: boolean;
+  showDonorTotal?: boolean;
   showAnonymous: boolean;
   sortBy: DonorSortMode;
   maxDisplayCount: number;

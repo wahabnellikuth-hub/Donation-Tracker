@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Pencil, Plus, Save, Search, Trash2, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Contributor, MaterialCategory, ProjectInfo } from '../../types/tracker';
+import { getEffectiveContributorAmount } from '../../utils/collectionSync';
 import {
   calcPercentage,
   formatCurrency,
@@ -751,6 +752,12 @@ export const ContributorsModule: React.FC = () => {
   });
 
   const selectedCat = editing ? catMap.get(editing.categoryId) : undefined;
+  const verifiedContributorsTotal = state.contributors
+    .filter((c) => c.isVerified)
+    .reduce((sum, c) => sum + getEffectiveContributorAmount(c, catMap.get(c.categoryId)), 0);
+  const overallCollectedTotal = state.categories
+    .filter((c) => c.isActive)
+    .reduce((sum, c) => sum + c.collectedAmount, 0);
 
   return (
     <div className="space-y-5">
@@ -772,6 +779,32 @@ export const ContributorsModule: React.FC = () => {
           <Plus className="w-4 h-4" />
           Add Contributor
         </button>
+      </div>
+
+      {/* Live Donor Contribution -> Total Collection Summary */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold text-emerald-900">From Recorded Donors</p>
+            <p className="text-[11px] text-emerald-700">
+              {state.contributors.filter((c) => c.isVerified).length} verified contributors
+            </p>
+          </div>
+          <p className="text-xl font-extrabold text-emerald-800 tabular-nums">
+            {formatCurrency(verifiedContributorsTotal, 'indian', 'en')}
+          </p>
+        </div>
+        <div className="bg-white border border-stone-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold text-stone-700">Total Collected (All Categories)</p>
+            <p className="text-[11px] text-stone-500">
+              Shown in Collection Progress & Public Page
+            </p>
+          </div>
+          <p className="text-xl font-extrabold text-stone-900 tabular-nums">
+            {formatCurrency(overallCollectedTotal, 'indian', 'en')}
+          </p>
+        </div>
       </div>
 
       {/* Search & Category Filter */}

@@ -9,7 +9,8 @@ import {
   ViewerSectionConfig,
   ViewerTranslation,
 } from '../../types/tracker';
-import { formatCurrency, formatQuantity } from '../../utils/formatters';
+import { getEffectiveContributorAmount } from '../../utils/collectionSync';
+import { formatCurrency, formatQuantity, roundQuantity } from '../../utils/formatters';
 
 interface ContributorsSectionProps {
   contributors: Contributor[];
@@ -123,10 +124,35 @@ export const ContributorsSection: React.FC<ContributorsSectionProps> = ({
     return c.contributorName;
   };
 
+  const selectedCategory =
+    selectedCategoryId === 'all' ? undefined : categoryMap.get(selectedCategoryId);
+
+  const filteredDonorStats = useMemo(() => {
+    const totalAmount = processedContributors.reduce(
+      (sum, c) => sum + getEffectiveContributorAmount(c, categoryMap.get(c.categoryId)),
+      0
+    );
+    const totalQty =
+      selectedCategoryId !== 'all'
+        ? roundQuantity(
+            processedContributors.reduce((sum, c) => sum + Math.max(0, c.quantity || 0), 0)
+          )
+        : 0;
+    return { totalAmount, totalQty };
+  }, [categoryMap, processedContributors, selectedCategoryId]);
+
+  const showDonorTotalBar =
+    globalShowAmounts &&
+    section.showFinancialAmounts &&
+    donorSettings.showDonorTotal !== false &&
+    processedContributors.length > 0 &&
+    filteredDonorStats.totalAmount > 0;
+
   const renderContributorRow = (c: Contributor) => {
     const cat = categoryMap.get(c.categoryId);
     const catName = cat ? (lang === 'ml' ? cat.nameMl : cat.nameEn) : '';
     const unit = cat ? (lang === 'ml' ? cat.unitMl : cat.unitEn) : '';
+    const effectiveAmount = getEffectiveContributorAmount(c, cat);
 
     return (
       <div
@@ -152,9 +178,9 @@ export const ContributorsSection: React.FC<ContributorsSectionProps> = ({
               {formatQuantity(c.quantity, numberFormat)} {unit}
             </span>
           )}
-          {showAmounts && c.amount > 0 && (
+          {showAmounts && effectiveAmount > 0 && (
             <span className="text-[11px] sm:text-xs font-bold text-stone-700 bg-stone-100 px-2 py-0.5 rounded-full whitespace-nowrap tabular-nums">
-              {formatCurrency(c.amount, numberFormat, lang)}
+              {formatCurrency(effectiveAmount, numberFormat, lang)}
             </span>
           )}
         </div>
@@ -209,6 +235,32 @@ export const ContributorsSection: React.FC<ContributorsSectionProps> = ({
         </div>
       ) : (
         <div className={`rounded-2xl overflow-hidden divide-y divide-stone-100 ${cardClass}`}>
+          {showDonorTotalBar && (
+            <div
+              data-testid="contributors-section-total"
+              className="px-3.5 py-2.5 bg-emerald-50/70 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-950"
+            >
+              <span className="font-semibold">
+                {processedContributors.length}{' '}
+                {t('contributors_label', 'സംഭാവന നൽകിയവർ', 'Contributors')}
+                {selectedCategory &&
+                  donorSettings.showQuantities &&
+                  filteredDonorStats.totalQty > 0 && (
+                    <>
+                      {' '}
+                      • {formatQuantity(filteredDonorStats.totalQty, numberFormat)}{' '}
+                      {lang === 'ml' ? selectedCategory.unitMl : selectedCategory.unitEn}
+                    </>
+                  )}
+              </span>
+              <span className="font-bold tabular-nums">
+                {t('donors_total_label', 'സംഭാവകരിൽ നിന്ന്', 'From Donors')}:{' '}
+                <strong className="text-emerald-800">
+                  {formatCurrency(filteredDonorStats.totalAmount, numberFormat, lang)}
+                </strong>
+              </span>
+            </div>
+          )}
           {displayedList.map(renderContributorRow)}
         </div>
       )}
