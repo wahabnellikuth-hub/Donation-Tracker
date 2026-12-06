@@ -51,6 +51,7 @@ import {
   ViewerSettings,
   ViewerTranslation,
 } from '../types/tracker';
+import { applyContributorDeltaToCategories } from '../utils/collectionSync';
 
 const VIEWER_LANG_KEY = 'cmh_viewer_language';
 const LOCAL_ADMIN_AUTH_KEY = 'cmh_local_admin_session';
@@ -122,6 +123,27 @@ function computeBundleDiff(draft: ViewerBundle, published: ViewerBundle): boolea
         })),
     });
   return norm(draft) !== norm(published);
+}
+
+async function upsertSupabaseCategory(updatedCat: MaterialCategory, now: string) {
+  if (!supabase) return;
+  await supabase.from('material_categories').upsert({
+    id: updatedCat.id.startsWith('cat-') ? undefined : updatedCat.id,
+    slug: updatedCat.slug,
+    name_ml: updatedCat.nameMl,
+    name_en: updatedCat.nameEn,
+    unit_ml: updatedCat.unitMl,
+    unit_en: updatedCat.unitEn,
+    target_qty: updatedCat.targetQty,
+    collected_qty: updatedCat.collectedQty,
+    unit_price: updatedCat.unitPrice,
+    estimated_budget: updatedCat.estimatedBudget,
+    collected_amount: updatedCat.collectedAmount,
+    display_order: updatedCat.displayOrder,
+    is_active: updatedCat.isActive,
+    icon: updatedCat.icon,
+    updated_at: now,
+  });
 }
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -441,23 +463,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return;
         }
       } else if (useSupabase && supabase) {
-        await supabase.from('material_categories').upsert({
-          id: updatedCat.id.startsWith('cat-') ? undefined : updatedCat.id,
-          slug: updatedCat.slug,
-          name_ml: updatedCat.nameMl,
-          name_en: updatedCat.nameEn,
-          unit_ml: updatedCat.unitMl,
-          unit_en: updatedCat.unitEn,
-          target_qty: updatedCat.targetQty,
-          collected_qty: updatedCat.collectedQty,
-          unit_price: updatedCat.unitPrice,
-          estimated_budget: updatedCat.estimatedBudget,
-          collected_amount: updatedCat.collectedAmount,
-          display_order: updatedCat.displayOrder,
-          is_active: updatedCat.isActive,
-          icon: updatedCat.icon,
-          updated_at: now,
-        });
+        await upsertSupabaseCategory(updatedCat, now);
       }
       broadcastPublishedUpdate();
       showToast(useFirebase ? 'Material category saved to Firebase' : 'Material category saved');
@@ -523,52 +529,97 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const upsertContributor = useCallback(
     async (contributor: Contributor) => {
+      const now = new Date().toISOString();
+      const previousContributors = stateRef.current.contributors;
+      const previousCategories = stateRef.current.categories;
+      const prevContributor = previousContributors.find((c) => c.id === contributor.id);
+      const { categories: nextCategories, changedCategories } =
+        applyContributorDeltaToCategories(
+          previousCategories,
+          prevContributor,
+          contributor,
+          now
+        );
+
       commitState((prev) => {
         const exists = prev.contributors.some((c) => c.id === contributor.id);
         const contributors = exists
           ? prev.contributors.map((c) => (c.id === contributor.id ? contributor : c))
           : [contributor, ...prev.contributors];
-        return { ...prev, contributors };
+        return { ...prev, contributors, categories: nextCategories };
       });
       if (useFirebase) {
         try {
-          await saveFirebaseContributor(contributor);
-        } catch {
-          showToast('Saved locally (check Firebase Database write rules)');
+          await Promise.all([
+            saveFirebaseContributor(contributor),
+            ...changedCategories.map((cat) => saveFirebaseCategory(cat)),
+          ]);
+        } catch (err) {
+          commitState((prev) => ({
+            ...prev,
+            contributors: previousContributors,
+            categories: previousCategories,
+          }));
+          showToast(
+            err instanceof Error
+              ? `Could not save contributor to Firebase: ${err.message}`
+              : 'Saved locally (check Firebase Database write rules)'
+          );
           return;
         }
       } else if (useSupabase && supabase) {
-        await supabase.from('contributors').upsert({
-          id: contributor.id.startsWith('con-') ? undefined : contributor.id,
-          category_id: contributor.categoryId || null,
-          contributor_name: contributor.contributorName,
-          is_anonymous: contributor.isAnonymous,
-          quantity: contributor.quantity,
-          amount: contributor.amount,
-          note_ml: contributor.noteMl,
-          note_en: contributor.noteEn,
-          contributed_at: contributor.contributedAt,
-          is_verified: contributor.isVerified,
-        });
+        await Promise.all([
+          supabase.from('contributors').upsert({
+            id: contributor.id.startsWith('con-') ? undefined : contributor.id,
+            category_id: contributor.categoryId || null,
+            contributor_name: contributor.contributorName,
+            is_anonymous: contributor.isAnonymous,
+            quantity: contributor.quantity,
+            amount: contributor.amount,
+            note_ml: contributor.noteMl,
+            note_en: contributor.noteEn,
+            contributed_at: contributor.contributedAt,
+            is_verified: contributor.isVerified,
+          }),
+          ...changedCategories.map((cat) => upsertSupabaseCategory(cat, now)),
+        ]);
       }
       broadcastPublishedUpdate();
-      showToast(useFirebase ? 'Contributor saved to Firebase' : 'Contributor saved');
+      showToast(
+        useFirebase
+          ? 'Contributor & collections synced to Firebase'
+          : 'Contributor saved & totals updated'
+      );
     },
     [commitState, showToast, useFirebase, useSupabase]
   );
 
   const deleteContributor = useCallback(
     async (id: string) => {
+      const now = new Date().toISOString();
       const previousContributors = stateRef.current.contributors;
+      const previousCategories = stateRef.current.categories;
+      const existing = previousContributors.find((c) => c.id === id);
+      const { categories: nextCategories, changedCategories } =
+        applyContributorDeltaToCategories(previousCategories, existing, undefined, now);
+
       commitState((prev) => ({
         ...prev,
         contributors: prev.contributors.filter((c) => c.id !== id),
+        categories: nextCategories,
       }));
       if (useFirebase) {
         try {
-          await deleteFirebaseContributor(id);
+          await Promise.all([
+            deleteFirebaseContributor(id),
+            ...changedCategories.map((cat) => saveFirebaseCategory(cat)),
+          ]);
         } catch (err) {
-          commitState((prev) => ({ ...prev, contributors: previousContributors }));
+          commitState((prev) => ({
+            ...prev,
+            contributors: previousContributors,
+            categories: previousCategories,
+          }));
           showToast(
             err instanceof Error
               ? `Could not remove contributor from Firebase: ${err.message}`
@@ -579,13 +630,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } else if (useSupabase && supabase && !id.startsWith('con-')) {
         const { error } = await supabase.from('contributors').delete().eq('id', id);
         if (error) {
-          commitState((prev) => ({ ...prev, contributors: previousContributors }));
+          commitState((prev) => ({
+            ...prev,
+            contributors: previousContributors,
+            categories: previousCategories,
+          }));
           showToast(`Could not remove contributor: ${error.message}`);
           return;
         }
+        await Promise.all(changedCategories.map((cat) => upsertSupabaseCategory(cat, now)));
       }
       broadcastPublishedUpdate();
-      showToast('Contributor removed');
+      showToast('Contributor removed & totals updated');
     },
     [commitState, showToast, useFirebase, useSupabase]
   );

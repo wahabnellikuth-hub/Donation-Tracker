@@ -760,7 +760,8 @@ export const ContributorsModule: React.FC = () => {
             Contributors ({state.contributors.length})
           </h2>
           <p className="text-xs text-stone-500">
-            Add, edit, or remove contributors from the list. Changes sync automatically.
+            Add, edit, or remove contributors. Verified donations automatically update the category
+            collecting list and total collection.
           </p>
         </div>
         <button
@@ -883,7 +884,9 @@ export const ContributorsModule: React.FC = () => {
                   editing.quantity > 0 && (
                     <div className="flex items-center justify-between gap-2 mt-1 text-[11px] text-stone-500">
                       <span>
-                        Est: {formatCurrency(Math.round(editing.quantity * selectedCat.unitPrice), 'indian', 'en')}
+                        {editing.amount === 0
+                          ? `Auto-adds ${formatCurrency(Math.round(editing.quantity * selectedCat.unitPrice), 'indian', 'en')} to ${selectedCat.nameMl} & Total`
+                          : `Est: ${formatCurrency(Math.round(editing.quantity * selectedCat.unitPrice), 'indian', 'en')}`}
                       </span>
                       <button
                         type="button"

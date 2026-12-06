@@ -17,6 +17,7 @@ import {
   isBannerScheduleActive,
   parseQuantityInput,
 } from '../utils/formatters';
+import { applyContributorDeltaToCategories } from '../utils/collectionSync';
 
 describe('Formatters & Banner Scheduling', () => {
   it('formats Indian, Standard, and Compact currency accurately', () => {
@@ -713,5 +714,84 @@ describe('Donor Display Settings, Section Ordering & Migrations', () => {
     const mappedState = buildStateFromPortalSnapshot(keyMappedPortal, true);
     expect(mappedState.contributors).toHaveLength(1);
     expect(mappedState.contributors[0].id).toBe('-PushKey123');
+  });
+
+  it('automatically updates category collecting list and total collection when adding, editing, or deleting donors', async () => {
+    const base = createInitialAppState();
+    const donorHalf = {
+      id: 'con-sync-1',
+      categoryId: 'cat-cement',
+      contributorName: 'ബഷീർ',
+      isAnonymous: false,
+      quantity: 0.5,
+      amount: 0,
+      noteMl: '',
+      noteEn: '',
+      contributedAt: '2026-12-06T09:00:00.000Z',
+      isVerified: true,
+      createdAt: '2026-12-06T09:00:00.000Z',
+    };
+
+    const afterAdd = applyContributorDeltaToCategories(
+      base.categories,
+      undefined,
+      donorHalf,
+      '2026-12-06T09:00:00.000Z'
+    );
+    const cementAfterAdd = afterAdd.categories.find((c) => c.id === 'cat-cement');
+    expect(cementAfterAdd?.collectedQty).toBe(315.5);
+    expect(cementAfterAdd?.collectedAmount).toBe(132510);
+
+    const donorEdited = { ...donorHalf, quantity: 2 };
+    const afterEdit = applyContributorDeltaToCategories(
+      afterAdd.categories,
+      donorHalf,
+      donorEdited,
+      '2026-12-06T09:05:00.000Z'
+    );
+    const cementAfterEdit = afterEdit.categories.find((c) => c.id === 'cat-cement');
+    expect(cementAfterEdit?.collectedQty).toBe(317);
+    expect(cementAfterEdit?.collectedAmount).toBe(133140);
+
+    const afterDelete = applyContributorDeltaToCategories(
+      afterEdit.categories,
+      donorEdited,
+      undefined,
+      '2026-12-06T09:10:00.000Z'
+    );
+    const cementAfterDelete = afterDelete.categories.find((c) => c.id === 'cat-cement');
+    expect(cementAfterDelete?.collectedQty).toBe(315);
+    expect(cementAfterDelete?.collectedAmount).toBe(132300);
+
+    // End-to-end UI check inside AdminDashboard
+    localStorage.clear();
+    sessionStorage.clear();
+    sessionStorage.setItem('cmh_local_admin_session', 'true');
+
+    render(
+      <AppProvider>
+        <MemoryRouter>
+          <AdminDashboard />
+        </MemoryRouter>
+      </AppProvider>
+    );
+
+    expect(screen.getByText('₹9,23,200')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Contributors' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Contributor' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit Contributor' });
+    fireEvent.change(within(dialog).getByPlaceholderText('Name in Malayalam or English'), {
+      target: { value: 'സലിം പി' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Set Quantity .* to 1\/2/i }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save Contributor' }));
+
+    // Overview & Material Categories reflect +1/2 bag Cement (+₹210) automatically
+    fireEvent.click(screen.getByRole('button', { name: 'Overview' }));
+    expect(await screen.findByText('₹9,23,410')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Material Categories' }));
+    expect(await screen.findByText(/315 1\/2 \/ 450/)).toBeInTheDocument();
   });
 });
