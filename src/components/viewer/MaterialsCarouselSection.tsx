@@ -211,7 +211,7 @@ export const MaterialsCarouselSection: React.FC<MaterialsCarouselSectionProps> =
             {carousel.autoScroll && carousel.navigationMode !== 'manual' && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-600/10 text-emerald-700 font-semibold">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-ping" />
-                {lang === 'ml' ? 'സ്വയം നീങ്ങുന്നു' : 'Auto-scrolling'}
+                {t('auto_scrolling_badge', 'സ്വയം നീങ്ങുന്നു', 'Auto-scrolling')}
               </span>
             )}
           </div>
@@ -310,7 +310,7 @@ export const MaterialsCarouselSection: React.FC<MaterialsCarouselSectionProps> =
                 {isCompleted ? (
                   <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-300 text-stone-950 shadow-sm shrink-0">
                     <Sparkles className="w-3.5 h-3.5" />
-                    {lang === 'ml' ? 'പൂർത്തിയായി' : 'Completed'}
+                    {t('completed_badge', 'പൂർത്തിയായി', 'Completed')}
                   </span>
                 ) : (
                   carousel.showPercentage && (
@@ -402,9 +402,7 @@ export const MaterialsCarouselSection: React.FC<MaterialsCarouselSectionProps> =
                   >
                     <span className={isCompleted ? 'text-white/85' : 'opacity-75'}>
                       {isCompleted
-                        ? lang === 'ml'
-                          ? 'ബജറ്റ് പൂർണ്ണമായി ലഭിച്ചു'
-                          : 'Budget Fully Covered'
+                        ? t('budget_covered_label', 'ബജറ്റ് പൂർണ്ണമായി ലഭിച്ചു', 'Budget Fully Covered')
                         : t('estimated_budget_label', 'കണക്കാക്കിയ തുക', 'Estimated Budget')}
                     </span>
                     <span className={`font-bold ${isCompleted ? 'text-amber-200' : ''}`}>

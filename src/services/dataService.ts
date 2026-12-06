@@ -1,4 +1,4 @@
-import { createInitialAppState } from '../data/defaultState';
+import { createDefaultTranslations, createInitialAppState } from '../data/defaultState';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   AdminUserRecord,
@@ -21,6 +21,7 @@ const SIMPLE_TITLES_MIGRATION_KEY = 'cmh_simple_titles_migrated_v2';
 const UNITS_LOAD_MIGRATION_KEY = 'cmh_units_load_migrated_v3';
 const FOOTER_ADDRESS_MIGRATION_KEY = 'cmh_footer_address_migrated_v4';
 const COMPACT_DONORS_MIGRATION_KEY = 'cmh_compact_donors_migrated_v5';
+const ALL_TEXTS_MIGRATION_KEY = 'cmh_all_texts_migrated_v6';
 const BROADCAST_CHANNEL = 'chundamanna_mahallu_realtime';
 
 export function cloneBundleAs(bundle: ViewerBundle, stage: ConfigStage): ViewerBundle {
@@ -151,6 +152,19 @@ export function loadLocalState(): AppDatabaseState {
       parsed.published = compactBundle(parsed.published);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
       localStorage.setItem(COMPACT_DONORS_MIGRATION_KEY, '1');
+    }
+    if (!localStorage.getItem(ALL_TEXTS_MIGRATION_KEY)) {
+      const mergeMissingTranslations = (bundle: ViewerBundle): ViewerBundle => ({
+        ...bundle,
+        translations: {
+          ...createDefaultTranslations(bundle.settings.stage),
+          ...bundle.translations,
+        },
+      });
+      parsed.draft = mergeMissingTranslations(parsed.draft);
+      parsed.published = mergeMissingTranslations(parsed.published);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+      localStorage.setItem(ALL_TEXTS_MIGRATION_KEY, '1');
     }
     return parsed;
   } catch {

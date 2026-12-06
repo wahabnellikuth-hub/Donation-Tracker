@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ExternalLink, Languages, MessageCircle, Plus, Save, Shield, UserPlus } from 'lucide-react';
+import { ExternalLink, Languages, MessageCircle, Plus, Save, Search, Shield, UserPlus } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { AdminUserRecord, MalayalamFontFamily } from '../../types/tracker';
 import { buildWhatsAppUrl } from '../../utils/formatters';
@@ -78,19 +78,38 @@ export const WhatsAppSettingsModule: React.FC = () => {
 };
 
 export const LanguageSettingsModule: React.FC = () => {
-  const { state, updateDraftSettings, updateDraftTranslation } = useApp();
+  const {
+    state,
+    updateDraftSettings,
+    updateDraftTranslation,
+    updateDraftBanner,
+    updateDraftSection,
+  } = useApp();
   const settings = state.draft.settings;
-  const translations = Object.values(state.draft.translations);
+  const banner = state.draft.banner;
+  const sections = state.draft.sections.slice().sort((a, b) => a.sortOrder - b.sortOrder);
+  const footerSec = sections.find((s) => s.sectionKey === 'footer');
+  const [labelSearch, setLabelSearch] = useState('');
+
+  const translations = Object.values(state.draft.translations).filter((tr) => {
+    const q = labelSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      tr.translationKey.toLowerCase().includes(q) ||
+      tr.textMl.toLowerCase().includes(q) ||
+      tr.category.toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div className="space-y-6">
       <div>
         <h2 className="text-xl font-extrabold text-stone-900">
-          Typography & Editable Viewer Labels
+          All Public Page Texts & Typography
         </h2>
         <p className="text-xs text-stone-500">
-          Choose the Malayalam font and edit every viewer label in Malayalam, English, or mixed text
-          from a single field.
+          Edit every text visible on the public page—banner headings, section titles, footer
+          address, buttons, and labels—from one place in Malayalam, English, or mixed text.
         </p>
       </div>
 
@@ -112,13 +131,119 @@ export const LanguageSettingsModule: React.FC = () => {
         </div>
       </div>
 
+      {/* Hero Banner & Footer Direct Text Editor */}
       <div className="bg-white rounded-2xl p-5 border border-stone-200 space-y-4">
-        <h3 className="font-extrabold text-sm text-stone-900 flex items-center gap-2">
-          <Languages className="w-4 h-4 text-emerald-700" />
-          Editable Viewer Labels (Malayalam / English Mixed)
+        <h3 className="font-extrabold text-sm text-stone-900">
+          Banner & Footer Texts
         </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div>
+            <label className="block text-xs font-bold text-stone-700 mb-1">
+              Banner Main Heading
+            </label>
+            <input
+              value={banner.headingMl}
+              onChange={(e) =>
+                updateDraftBanner({ headingMl: e.target.value, headingEn: e.target.value })
+              }
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm lang-ml"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-stone-700 mb-1">
+              Banner Subtitle
+            </label>
+            <input
+              value={banner.subtitleMl}
+              onChange={(e) =>
+                updateDraftBanner({ subtitleMl: e.target.value, subtitleEn: e.target.value })
+              }
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm lang-ml"
+            />
+          </div>
+          {footerSec && (
+            <>
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">
+                  Footer Committee Name (Bold)
+                </label>
+                <input
+                  value={footerSec.titleMl}
+                  onChange={(e) =>
+                    updateDraftSection('footer', {
+                      titleMl: e.target.value,
+                      titleEn: e.target.value,
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm lang-ml"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">
+                  Footer Address
+                </label>
+                <input
+                  value={footerSec.descriptionMl}
+                  onChange={(e) =>
+                    updateDraftSection('footer', {
+                      descriptionMl: e.target.value,
+                      descriptionEn: e.target.value,
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm lang-ml"
+                />
+              </div>
+            </>
+          )}
+        </div>
+      </div>
 
-        <div className="space-y-3">
+      {/* All Section Headings */}
+      <div className="bg-white rounded-2xl p-5 border border-stone-200 space-y-4">
+        <h3 className="font-extrabold text-sm text-stone-900">All Section Titles</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {sections
+            .filter((s) => s.sectionKey !== 'hero_banner' && s.sectionKey !== 'footer')
+            .map((sec) => (
+              <div key={sec.sectionKey}>
+                <label className="block text-[11px] font-mono font-bold text-stone-500 mb-1">
+                  {sec.sectionKey}
+                </label>
+                <input
+                  value={sec.titleMl}
+                  onChange={(e) =>
+                    updateDraftSection(sec.sectionKey, {
+                      titleMl: e.target.value,
+                      titleEn: e.target.value,
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm lang-ml"
+                />
+              </div>
+            ))}
+        </div>
+      </div>
+
+      {/* Every Public Page UI Label */}
+      <div className="bg-white rounded-2xl p-5 border border-stone-200 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h3 className="font-extrabold text-sm text-stone-900 flex items-center gap-2">
+            <Languages className="w-4 h-4 text-emerald-700" />
+            All Public Buttons, Cards & Labels ({translations.length})
+          </h3>
+          <div className="relative w-full sm:w-64">
+            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={labelSearch}
+              onChange={(e) => setLabelSearch(e.target.value)}
+              placeholder="Search label..."
+              className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-stone-300 text-xs"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2.5">
           {translations.map((tr) => (
             <div
               key={tr.translationKey}

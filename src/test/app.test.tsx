@@ -385,6 +385,77 @@ describe('Admin Dashboard Navigation & Auth', () => {
       ).not.toBeInTheDocument();
     });
   });
+
+  it('edits all public texts and adjusts section size, horizontal alignment, and up/down vertical alignment', async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    sessionStorage.setItem('cmh_local_admin_session', 'true');
+
+    render(
+      <AppProvider>
+        <MemoryRouter>
+          <AdminDashboard />
+        </MemoryRouter>
+      </AppProvider>
+    );
+
+    // 1. Edit public page texts in Language & Public Texts
+    fireEvent.click(screen.getByRole('button', { name: 'Language & Public Texts' }));
+    expect(screen.getByText('All Public Page Texts & Typography')).toBeInTheDocument();
+    const labelSearch = screen.getByPlaceholderText('Search label...');
+    fireEvent.change(labelSearch, { target: { value: 'call_button_label' } });
+    const callInput = screen.getByDisplayValue('വിളിക്കുക');
+    fireEvent.change(callInput, { target: { value: 'ഇപ്പോൾ വിളിക്കുക' } });
+    expect(screen.getByDisplayValue('ഇപ്പോൾ വിളിക്കുക')).toBeInTheDocument();
+
+    // 2. Adjust size and horizontal + up/down vertical alignment in Display Customisation
+    fireEvent.click(screen.getByRole('button', { name: 'Display Customisation' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Increase section font size' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Up' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Right' }));
+
+    // 3. Verify applied on PublicViewer
+    const state = createInitialAppState();
+    const customizedBundle = {
+      ...state.published,
+      sections: state.published.sections.map((s) =>
+        s.sectionKey === 'collection_progress'
+          ? {
+              ...s,
+              fontSize: 'xl' as const,
+              headingAlignment: 'right' as const,
+              verticalAlign: 'top' as const,
+              verticalPadding: 'spacious' as const,
+            }
+          : s
+      ),
+      translations: {
+        ...state.published.translations,
+        call_button_label: {
+          ...state.published.translations.call_button_label,
+          textMl: 'ഇപ്പോൾ വിളിക്കുക',
+          textEn: 'ഇപ്പോൾ വിളിക്കുക',
+        },
+      },
+    };
+
+    const { container } = render(
+      <MemoryRouter>
+        <PublicViewer
+          bundle={customizedBundle}
+          projectInfo={state.projectInfo}
+          categories={state.categories}
+          contributors={state.contributors}
+          lang="ml"
+        />
+      </MemoryRouter>
+    );
+
+    const progressSection = container.querySelector('#section-collection_progress');
+    expect(progressSection?.className).toContain('pt-4 pb-16');
+    expect(progressSection?.className).toContain('text-base sm:text-xl');
+    expect(screen.getByText('ഇപ്പോൾ വിളിക്കുക')).toBeInTheDocument();
+  });
 });
 
 describe('Donor Display Settings, Section Ordering & Migrations', () => {

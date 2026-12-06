@@ -14,8 +14,10 @@ export type SectionKey =
 
 export type NumberFormatMode = 'indian' | 'standard' | 'compact';
 export type ProgressBarStyle = 'rounded' | 'striped' | 'gradient' | 'minimal';
-export type FontSizeMode = 'sm' | 'md' | 'lg' | 'xl';
+export type FontSizeMode = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 export type AlignmentMode = 'left' | 'center' | 'right';
+export type VerticalAlignmentMode = 'top' | 'center' | 'bottom';
+export type VerticalPaddingMode = 'compact' | 'normal' | 'spacious';
 export type CardStyleMode = 'elevated' | 'outlined' | 'soft' | 'flat';
 export type BannerDisplayStyle = 'overlay' | 'split' | 'minimal' | 'gradient';
 export type ImageFitMode = 'cover' | 'contain';
@@ -143,6 +145,8 @@ export interface ViewerSectionConfig {
   textColor: string;
   fontSize: FontSizeMode;
   headingAlignment: AlignmentMode;
+  verticalAlign?: VerticalAlignmentMode;
+  verticalPadding?: VerticalPaddingMode;
   cardStyle: CardStyleMode;
   displayStyle: string;
   numberFormat: 'inherit' | NumberFormatMode;
@@ -167,6 +171,7 @@ export interface BannerSettings {
   heightPx: number;
   displayStyle: BannerDisplayStyle;
   textAlignment: AlignmentMode;
+  verticalAlignment?: VerticalAlignmentMode;
   textColor: string;
   brightness: number; // 20 - 150
   overlayOpacity: number; // 0 - 90

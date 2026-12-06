@@ -686,6 +686,17 @@ export function createDefaultTranslations(
     ['remaining_qty_label', 'ഇനി വേണ്ടത്', 'Needed', 'materials'],
     ['collected_qty_label', 'ലഭിച്ചത്', 'Received', 'materials'],
     ['target_qty_label', 'ആകെ ആവശ്യം', 'Required', 'materials'],
+    ['progress_pct_label', 'പൂർത്തീകരിച്ചത്', 'Completed', 'progress'],
+    ['summary_progress_col', 'പുരോഗതി', 'Progress', 'summary'],
+    ['total_label', 'ആകെ തുക', 'Total', 'summary'],
+    ['committee_info_heading', 'കമ്മിറ്റി വിവരങ്ങൾ', 'Committee Coordinator', 'info'],
+    ['call_button_label', 'വിളിക്കുക', 'Call', 'cta'],
+    ['auto_scrolling_badge', 'സ്വയം നീങ്ങുന്നു', 'Auto-scrolling', 'materials'],
+    ['completed_badge', 'പൂർത്തിയായി', 'Completed', 'materials'],
+    ['budget_covered_label', 'ബജറ്റ് പൂർണ്ണമായി ലഭിച്ചു', 'Budget Fully Covered', 'materials'],
+    ['no_contributors_label', 'ഈ വിഭാഗത്തിൽ നിലവിൽ സംഭാവനകൾ രേഖപ്പെടുത്തിയിട്ടില്ല.', 'No contributors recorded in this category yet.', 'contributors'],
+    ['search_contributors_placeholder', 'പേര് അല്ലെങ്കിൽ വിഭാഗം തിരയുക...', 'Search by name or category...', 'contributors'],
+    ['no_sections_label', 'നിലവിൽ ദൃശ്യമായ വിഭാഗങ്ങൾ ഒന്നുമില്ല.', 'No viewer sections are currently active.', 'general'],
   ];
 
   return Object.fromEntries(

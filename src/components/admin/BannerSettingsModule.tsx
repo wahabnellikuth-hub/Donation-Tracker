@@ -10,7 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { BannerDisplayStyle } from '../../types/tracker';
+import { BannerDisplayStyle, VerticalAlignmentMode } from '../../types/tracker';
 import { formatBytes, optimizeBannerImage } from '../../utils/imageOptimizer';
 import { HeroBannerSection } from '../viewer/HeroBannerSection';
 
@@ -278,32 +278,62 @@ export const BannerSettingsModule: React.FC = () => {
             2. Banner Text (Malayalam & English) & Alignment
           </h3>
 
-          <div>
-            <label className="block text-xs font-bold text-stone-700 mb-1">
-              Text Alignment
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  ['left', 'Left', AlignLeft],
-                  ['center', 'Center', AlignCenter],
-                  ['right', 'Right', AlignRight],
-                ] as const
-              ).map(([align, label, Icon]) => (
-                <button
-                  key={align}
-                  type="button"
-                  onClick={() => updateDraftBanner({ textAlignment: align })}
-                  className={`flex items-center justify-center gap-1.5 py-2 rounded-xl border text-xs font-bold ${
-                    banner.textAlignment === align
-                      ? 'bg-emerald-700 text-white border-emerald-700'
-                      : 'bg-white text-stone-700 border-stone-300'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  {label}
-                </button>
-              ))}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-stone-700 mb-1">
+                Horizontal Alignment
+              </label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    ['left', 'Left', AlignLeft],
+                    ['center', 'Center', AlignCenter],
+                    ['right', 'Right', AlignRight],
+                  ] as const
+                ).map(([align, label, Icon]) => (
+                  <button
+                    key={align}
+                    type="button"
+                    onClick={() => updateDraftBanner({ textAlignment: align })}
+                    className={`flex items-center justify-center gap-1 py-2 rounded-xl border text-xs font-bold ${
+                      banner.textAlignment === align
+                        ? 'bg-emerald-700 text-white border-emerald-700'
+                        : 'bg-white text-stone-700 border-stone-300'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-stone-700 mb-1">
+                Vertical Position (Up / Down)
+              </label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    ['top', 'Up'],
+                    ['center', 'Middle'],
+                    ['bottom', 'Down'],
+                  ] as ReadonlyArray<readonly [VerticalAlignmentMode, string]>
+                ).map(([vAlign, label]) => (
+                  <button
+                    key={vAlign}
+                    type="button"
+                    onClick={() => updateDraftBanner({ verticalAlignment: vAlign })}
+                    className={`py-2 rounded-xl border text-xs font-bold ${
+                      (banner.verticalAlignment ?? 'center') === vAlign
+                        ? 'bg-emerald-700 text-white border-emerald-700'
+                        : 'bg-white text-stone-700 border-stone-300'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 

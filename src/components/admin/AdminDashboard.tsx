@@ -85,7 +85,7 @@ const NAV_GROUPS: NavGroup[] = [
     group: 'GENERAL SETTINGS',
     items: [
       { id: 'whatsapp-settings', label: 'WhatsApp Settings', icon: MessageCircle },
-      { id: 'language-settings', label: 'Language Settings', icon: Languages },
+      { id: 'language-settings', label: 'Language & Public Texts', icon: Languages },
       { id: 'admin-management', label: 'Admin Management', icon: Users },
       { id: 'security-settings', label: 'Security Settings', icon: ShieldCheck },
     ],

@@ -1,11 +1,16 @@
 import React, { useState } from 'react';
 import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
   ArrowDown,
   ArrowUp,
   Eye,
   EyeOff,
   GripVertical,
+  Minus,
   Palette,
+  Plus,
   Power,
   ShieldCheck,
 } from 'lucide-react';
@@ -17,7 +22,11 @@ import {
   NumberFormatMode,
   ProgressBarStyle,
   SectionKey,
+  VerticalAlignmentMode,
+  VerticalPaddingMode,
 } from '../../types/tracker';
+
+const FONT_SIZE_STEPS: FontSizeMode[] = ['xs', 'sm', 'md', 'lg', 'xl'];
 
 interface PageLayoutManagerProps {
   onPreview: () => void;
@@ -220,6 +229,143 @@ export const PageLayoutManagerModule: React.FC<PageLayoutManagerProps> = ({ onPr
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-stone-700 mb-1">
+                      Text Size ({sec.fontSize.toUpperCase()})
+                    </label>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        aria-label={`Decrease ${sec.titleEn} size`}
+                        onClick={() => {
+                          const i = FONT_SIZE_STEPS.indexOf(sec.fontSize);
+                          if (i > 0) {
+                            updateDraftSection(sec.sectionKey, {
+                              fontSize: FONT_SIZE_STEPS[i - 1],
+                            });
+                          }
+                        }}
+                        disabled={FONT_SIZE_STEPS.indexOf(sec.fontSize) <= 0}
+                        className="p-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 disabled:opacity-40"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <select
+                        value={sec.fontSize}
+                        onChange={(e) =>
+                          updateDraftSection(sec.sectionKey, {
+                            fontSize: e.target.value as FontSizeMode,
+                          })
+                        }
+                        className="flex-1 px-2.5 py-2 rounded-xl border border-stone-300 text-xs font-bold bg-white"
+                      >
+                        <option value="xs">Extra Small (XS)</option>
+                        <option value="sm">Small (S)</option>
+                        <option value="md">Medium (M)</option>
+                        <option value="lg">Large (L)</option>
+                        <option value="xl">Extra Large (XL)</option>
+                      </select>
+                      <button
+                        type="button"
+                        aria-label={`Increase ${sec.titleEn} size`}
+                        onClick={() => {
+                          const i = FONT_SIZE_STEPS.indexOf(sec.fontSize);
+                          if (i < FONT_SIZE_STEPS.length - 1) {
+                            updateDraftSection(sec.sectionKey, {
+                              fontSize: FONT_SIZE_STEPS[i + 1],
+                            });
+                          }
+                        }}
+                        disabled={
+                          FONT_SIZE_STEPS.indexOf(sec.fontSize) >= FONT_SIZE_STEPS.length - 1
+                        }
+                        className="p-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 disabled:opacity-40"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 mb-1">
+                      Horizontal Alignment
+                    </label>
+                    <div className="grid grid-cols-3 gap-1">
+                      {(
+                        [
+                          ['left', 'Left', AlignLeft],
+                          ['center', 'Center', AlignCenter],
+                          ['right', 'Right', AlignRight],
+                        ] as const
+                      ).map(([al, label, Icon]) => (
+                        <button
+                          key={al}
+                          type="button"
+                          onClick={() =>
+                            updateDraftSection(sec.sectionKey, { headingAlignment: al })
+                          }
+                          className={`flex items-center justify-center gap-1 py-2 rounded-xl border text-xs font-bold ${
+                            sec.headingAlignment === al
+                              ? 'bg-emerald-700 text-white border-emerald-700'
+                              : 'bg-white text-stone-700 border-stone-300'
+                          }`}
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 mb-1">
+                      Vertical Position (Up / Down)
+                    </label>
+                    <div className="grid grid-cols-3 gap-1">
+                      {(
+                        [
+                          ['top', 'Up'],
+                          ['center', 'Middle'],
+                          ['bottom', 'Down'],
+                        ] as ReadonlyArray<readonly [VerticalAlignmentMode, string]>
+                      ).map(([vAlign, label]) => (
+                        <button
+                          key={vAlign}
+                          type="button"
+                          onClick={() =>
+                            updateDraftSection(sec.sectionKey, { verticalAlign: vAlign })
+                          }
+                          className={`py-2 rounded-xl border text-xs font-bold ${
+                            (sec.verticalAlign ?? 'center') === vAlign
+                              ? 'bg-emerald-700 text-white border-emerald-700'
+                              : 'bg-white text-stone-700 border-stone-300'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 mb-1">
+                      Vertical Spacing
+                    </label>
+                    <select
+                      value={sec.verticalPadding ?? 'normal'}
+                      onChange={(e) =>
+                        updateDraftSection(sec.sectionKey, {
+                          verticalPadding: e.target.value as VerticalPaddingMode,
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white"
+                    >
+                      <option value="compact">Compact (Tight)</option>
+                      <option value="normal">Normal</option>
+                      <option value="spacious">Spacious (Tall)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 mb-1">
                       Display Style
                     </label>
                     <select
@@ -266,6 +412,52 @@ export const PageLayoutManagerModule: React.FC<PageLayoutManagerProps> = ({ onPr
                         className="flex-1 px-2.5 py-2 rounded-xl border border-stone-300 text-xs font-mono bg-white"
                       />
                     </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 mb-1">
+                      Text Colour
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={sec.textColor}
+                        onChange={(e) =>
+                          updateDraftSection(sec.sectionKey, {
+                            textColor: e.target.value,
+                          })
+                        }
+                        className="w-10 h-9 rounded-lg border border-stone-300 cursor-pointer"
+                      />
+                      <input
+                        type="text"
+                        value={sec.textColor}
+                        onChange={(e) =>
+                          updateDraftSection(sec.sectionKey, {
+                            textColor: e.target.value,
+                          })
+                        }
+                        className="flex-1 px-2.5 py-2 rounded-xl border border-stone-300 text-xs font-mono bg-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 mb-1">
+                      {sec.sectionKey === 'footer'
+                        ? 'Footer Address Text'
+                        : 'Extra Text / Subtitle (Optional)'}
+                    </label>
+                    <input
+                      value={sec.descriptionMl}
+                      onChange={(e) =>
+                        updateDraftSection(sec.sectionKey, {
+                          descriptionMl: e.target.value,
+                          descriptionEn: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white lang-ml"
+                    />
                   </div>
                 </div>
               )}
@@ -561,40 +753,160 @@ export const DisplayCustomisationModule: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-stone-700 mb-1">Font Size</label>
-            <select
-              value={currentSec.fontSize}
-              onChange={(e) =>
-                updateDraftSection(currentSec.sectionKey, {
-                  fontSize: e.target.value as FontSizeMode,
-                })
-              }
-              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
-            >
-              <option value="sm">Small</option>
-              <option value="md">Medium (Default)</option>
-              <option value="lg">Large</option>
-              <option value="xl">Extra Large</option>
-            </select>
+            <label className="block text-xs font-bold text-stone-700 mb-1">
+              Font Size ({currentSec.fontSize.toUpperCase()})
+            </label>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                aria-label="Decrease section font size"
+                onClick={() => {
+                  const i = FONT_SIZE_STEPS.indexOf(currentSec.fontSize);
+                  if (i > 0) {
+                    updateDraftSection(currentSec.sectionKey, {
+                      fontSize: FONT_SIZE_STEPS[i - 1],
+                    });
+                  }
+                }}
+                disabled={FONT_SIZE_STEPS.indexOf(currentSec.fontSize) <= 0}
+                className="p-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 disabled:opacity-40"
+              >
+                <Minus className="w-4 h-4" />
+              </button>
+              <select
+                value={currentSec.fontSize}
+                onChange={(e) =>
+                  updateDraftSection(currentSec.sectionKey, {
+                    fontSize: e.target.value as FontSizeMode,
+                  })
+                }
+                className="flex-1 px-3 py-2 rounded-xl border border-stone-300 text-sm"
+              >
+                <option value="xs">Extra Small</option>
+                <option value="sm">Small</option>
+                <option value="md">Medium (Default)</option>
+                <option value="lg">Large</option>
+                <option value="xl">Extra Large</option>
+              </select>
+              <button
+                type="button"
+                aria-label="Increase section font size"
+                onClick={() => {
+                  const i = FONT_SIZE_STEPS.indexOf(currentSec.fontSize);
+                  if (i < FONT_SIZE_STEPS.length - 1) {
+                    updateDraftSection(currentSec.sectionKey, {
+                      fontSize: FONT_SIZE_STEPS[i + 1],
+                    });
+                  }
+                }}
+                disabled={
+                  FONT_SIZE_STEPS.indexOf(currentSec.fontSize) >= FONT_SIZE_STEPS.length - 1
+                }
+                className="p-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 disabled:opacity-40"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           <div>
             <label className="block text-xs font-bold text-stone-700 mb-1">
-              Heading Alignment
+              Horizontal Alignment
+            </label>
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  ['left', 'Left', AlignLeft],
+                  ['center', 'Center', AlignCenter],
+                  ['right', 'Right', AlignRight],
+                ] as const
+              ).map(([al, label, Icon]) => (
+                <button
+                  key={al}
+                  type="button"
+                  onClick={() =>
+                    updateDraftSection(currentSec.sectionKey, {
+                      headingAlignment: al as AlignmentMode,
+                    })
+                  }
+                  className={`flex items-center justify-center gap-1 py-2 rounded-xl border text-xs font-bold ${
+                    currentSec.headingAlignment === al
+                      ? 'bg-emerald-700 text-white border-emerald-700'
+                      : 'bg-white text-stone-700 border-stone-300'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-stone-700 mb-1">
+              Vertical Alignment (Up / Down)
+            </label>
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  ['top', 'Up'],
+                  ['center', 'Middle'],
+                  ['bottom', 'Down'],
+                ] as ReadonlyArray<readonly [VerticalAlignmentMode, string]>
+              ).map(([vAlign, label]) => (
+                <button
+                  key={vAlign}
+                  type="button"
+                  onClick={() =>
+                    updateDraftSection(currentSec.sectionKey, { verticalAlign: vAlign })
+                  }
+                  className={`py-2 rounded-xl border text-xs font-bold ${
+                    (currentSec.verticalAlign ?? 'center') === vAlign
+                      ? 'bg-emerald-700 text-white border-emerald-700'
+                      : 'bg-white text-stone-700 border-stone-300'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-stone-700 mb-1">
+              Section Spacing (Up & Down Padding)
             </label>
             <select
-              value={currentSec.headingAlignment}
+              value={currentSec.verticalPadding ?? 'normal'}
               onChange={(e) =>
                 updateDraftSection(currentSec.sectionKey, {
-                  headingAlignment: e.target.value as AlignmentMode,
+                  verticalPadding: e.target.value as VerticalPaddingMode,
                 })
               }
               className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
             >
-              <option value="left">Left</option>
-              <option value="center">Center</option>
-              <option value="right">Right</option>
+              <option value="compact">Compact</option>
+              <option value="normal">Normal (Default)</option>
+              <option value="spacious">Spacious</option>
             </select>
+          </div>
+
+          <div className="sm:col-span-2 lg:col-span-3">
+            <label className="block text-xs font-bold text-stone-700 mb-1">
+              {currentSec.sectionKey === 'footer'
+                ? 'Footer Address Text'
+                : 'Extra Section Description (Optional)'}
+            </label>
+            <input
+              value={currentSec.descriptionMl}
+              onChange={(e) =>
+                updateDraftSection(currentSec.sectionKey, {
+                  descriptionMl: e.target.value,
+                  descriptionEn: e.target.value,
+                })
+              }
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm lang-ml"
+            />
           </div>
 
           <div>

@@ -151,20 +151,47 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
           : 'text-left';
 
     const titleSize =
-      sec.fontSize === 'sm'
-        ? 'text-lg sm:text-2xl'
-        : sec.fontSize === 'xl'
-          ? 'text-2xl sm:text-4xl'
-          : sec.fontSize === 'lg'
-            ? 'text-xl sm:text-3xl'
-            : 'text-xl sm:text-3xl';
+      sec.fontSize === 'xs'
+        ? 'text-base sm:text-xl'
+        : sec.fontSize === 'sm'
+          ? 'text-lg sm:text-2xl'
+          : sec.fontSize === 'xl'
+            ? 'text-2xl sm:text-4xl'
+            : sec.fontSize === 'lg'
+              ? 'text-xl sm:text-3xl'
+              : 'text-xl sm:text-2xl';
 
     const bodySize =
-      sec.fontSize === 'sm'
-        ? 'text-sm sm:text-base'
-        : sec.fontSize === 'xl'
-          ? 'text-base sm:text-lg'
-          : 'text-[15px] sm:text-base';
+      sec.fontSize === 'xs'
+        ? 'text-xs sm:text-sm'
+        : sec.fontSize === 'sm'
+          ? 'text-sm sm:text-base'
+          : sec.fontSize === 'xl'
+            ? 'text-base sm:text-xl'
+            : sec.fontSize === 'lg'
+              ? 'text-base sm:text-lg'
+              : 'text-sm sm:text-base';
+
+    const padMode = sec.verticalPadding ?? 'normal';
+    const vAlign = sec.verticalAlign ?? 'center';
+    const sectionPad =
+      vAlign === 'top'
+        ? padMode === 'spacious'
+          ? 'pt-4 pb-16 sm:pt-6 sm:pb-24 px-3 sm:px-6'
+          : padMode === 'compact'
+            ? 'pt-2 pb-7 sm:pt-3 sm:pb-10 px-3 sm:px-6'
+            : 'pt-3 pb-10 sm:pt-4 sm:pb-14 px-3 sm:px-6'
+        : vAlign === 'bottom'
+          ? padMode === 'spacious'
+            ? 'pt-16 pb-4 sm:pt-24 sm:pb-6 px-3 sm:px-6'
+            : padMode === 'compact'
+              ? 'pt-7 pb-2 sm:pt-10 sm:pb-3 px-3 sm:px-6'
+              : 'pt-10 pb-3 sm:pt-14 sm:pb-4 px-3 sm:px-6'
+          : padMode === 'spacious'
+            ? 'py-10 sm:py-16 px-3 sm:px-6'
+            : padMode === 'compact'
+              ? 'py-3 sm:py-5 px-3 sm:px-6'
+              : 'py-5 sm:py-9 px-3 sm:px-6';
 
     const cardSurface =
       sec.cardStyle === 'outlined'
@@ -175,7 +202,7 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
             ? 'border border-emerald-200/60 shadow-sm'
             : 'border border-black/10 shadow-md';
 
-    return { numFormat, barStyle, showMoney, showBudgets, alignClass, titleSize, bodySize, cardSurface };
+    return { numFormat, barStyle, showMoney, showBudgets, alignClass, titleSize, bodySize, sectionPad, cardSurface };
   };
 
   const renderSectionHeader = (sec: ViewerSectionConfig, alignClass: string, titleSize: string) => {
@@ -259,7 +286,7 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
           <section
             id="section-collection_progress"
             key={sec.sectionKey}
-            className="py-5 sm:py-9 px-3 sm:px-6"
+            className={`${h.sectionPad} ${h.bodySize}`}
             style={{ backgroundColor: sec.backgroundColor, color: sec.textColor }}
           >
             <div className="max-w-5xl mx-auto">
@@ -313,7 +340,7 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
 
                   <div className="rounded-xl py-2 px-2 sm:px-3 bg-stone-50 border border-stone-200/70">
                     <p className="text-[11px] sm:text-xs font-medium text-stone-500">
-                      {lang === 'ml' ? 'പൂർത്തീകരിച്ചത്' : 'Progress'}
+                      {t('progress_pct_label', 'പൂർത്തീകരിച്ചത്', 'Progress')}
                     </p>
                     <p className="text-xs sm:text-sm font-semibold text-stone-700 mt-0.5 tabular-nums">
                       {totals.pct}%
@@ -351,7 +378,7 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
           <section
             id="section-live_materials"
             key={sec.sectionKey}
-            className="py-5 sm:py-9 px-3 sm:px-6"
+            className={`${h.sectionPad} ${h.bodySize}`}
             style={{ backgroundColor: sec.backgroundColor, color: sec.textColor }}
           >
             <div className="max-w-6xl mx-auto">
@@ -377,7 +404,7 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
           <section
             id="section-contributor_list"
             key={sec.sectionKey}
-            className="py-5 sm:py-9 px-3 sm:px-6"
+            className={`${h.sectionPad} ${h.bodySize}`}
             style={{ backgroundColor: sec.backgroundColor, color: sec.textColor }}
           >
             <div className="max-w-5xl mx-auto">
@@ -403,7 +430,7 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
           <section
             id="section-collection_summary"
             key={sec.sectionKey}
-            className="py-7 sm:py-12 px-3.5 sm:px-6"
+            className={`${h.sectionPad} ${h.bodySize}`}
             style={{ backgroundColor: sec.backgroundColor, color: sec.textColor }}
           >
             <div className="max-w-5xl mx-auto">
@@ -456,7 +483,7 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
                   <div className="rounded-2xl p-4 bg-emerald-50 border-2 border-emerald-200 text-stone-900 flex items-center justify-between">
                     <div>
                       <p className="text-xs font-bold text-emerald-800">
-                        {lang === 'ml' ? 'ആകെ തുക' : 'Total'} ({totals.pct}%)
+                        {t('total_label', 'ആകെ തുക', 'Total')} ({totals.pct}%)
                       </p>
                       <p className="text-lg font-extrabold text-emerald-800">
                         {formatCurrency(totals.collected, h.numFormat, lang)}
@@ -488,7 +515,7 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
                           {t('materials_label', 'നിർമ്മാണ സാമഗ്രികൾ', 'Materials')}
                         </th>
                         <th className="py-3.5 px-4 font-bold text-right">
-                          {lang === 'ml' ? 'പുരോഗതി' : 'Progress'}
+                          {t('summary_progress_col', 'പുരോഗതി', 'Progress')}
                         </th>
                         {h.showBudgets && h.showMoney && (
                           <th className="py-3.5 px-4 font-bold text-right">
@@ -541,7 +568,7 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
                       <tfoot>
                         <tr className="bg-emerald-50/80 font-extrabold text-stone-900 border-t-2 border-emerald-200">
                           <td className="py-4 px-4">
-                            {lang === 'ml' ? 'ആകെ തുക' : 'Total'}
+                            {t('total_label', 'ആകെ തുക', 'Total')}
                           </td>
                           <td className="py-4 px-4 text-right text-emerald-800">{totals.pct}%</td>
                           {h.showBudgets && (
@@ -568,12 +595,20 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
           <section
             id="section-donate_whatsapp"
             key={sec.sectionKey}
-            className="py-9 sm:py-14 px-3.5 sm:px-6"
+            className={`${h.sectionPad} ${h.bodySize}`}
             style={{ backgroundColor: sec.backgroundColor, color: sec.textColor }}
           >
-            <div className="max-w-4xl mx-auto text-center">
-              {renderSectionHeader(sec, 'text-center', h.titleSize)}
-              <div className="mt-5 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+            <div className={`max-w-4xl mx-auto ${h.alignClass}`}>
+              {renderSectionHeader(sec, h.alignClass, h.titleSize)}
+              <div
+                className={`mt-5 flex flex-col sm:flex-row items-center gap-3 sm:gap-4 ${
+                  sec.headingAlignment === 'left'
+                    ? 'justify-start'
+                    : sec.headingAlignment === 'right'
+                      ? 'justify-end'
+                      : 'justify-center'
+                }`}
+              >
                 <a
                   href={whatsappHref}
                   target="_blank"
@@ -603,7 +638,7 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
           <section
             id="section-project_info"
             key={sec.sectionKey}
-            className="py-7 sm:py-12 px-3.5 sm:px-6"
+            className={`${h.sectionPad} ${h.bodySize}`}
             style={{ backgroundColor: sec.backgroundColor, color: sec.textColor }}
           >
             <div className="max-w-5xl mx-auto">
@@ -616,7 +651,7 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
                       <HeartHandshake className="w-5 h-5" />
                     </div>
                     <h3 className="font-bold text-base sm:text-lg">
-                      {lang === 'ml' ? 'കമ്മിറ്റി വിവരങ്ങൾ' : 'Committee Coordinator'}
+                      {t('committee_info_heading', 'കമ്മിറ്റി വിവരങ്ങൾ', 'Committee Coordinator')}
                     </h3>
                   </div>
 
@@ -666,17 +701,17 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
           <footer
             id="section-footer"
             key={sec.sectionKey}
-            className={`py-8 sm:py-10 px-4 ${!isPreview ? 'pb-24 sm:pb-10' : ''}`}
+            className={`${h.sectionPad} ${h.bodySize} ${!isPreview ? 'pb-24 sm:pb-10' : ''}`}
             style={{ backgroundColor: sec.backgroundColor, color: sec.textColor }}
           >
-            <div className="max-w-5xl mx-auto text-center space-y-1.5">
+            <div className={`max-w-5xl mx-auto space-y-1.5 ${h.alignClass}`}>
               <p
                 onClick={handleLogoTap}
-                className="font-bold text-base sm:text-lg select-none"
+                className={`font-bold select-none ${h.titleSize}`}
               >
                 <strong>{footerTitle}</strong>
               </p>
-              <p className="text-xs sm:text-sm opacity-85">{footerAddress}</p>
+              <p className="opacity-85">{footerAddress}</p>
               <p className="pt-2 text-xs opacity-70">
                 {t('project_title', projectInfo.titleMl, projectInfo.titleEn)}
               </p>
@@ -733,9 +768,11 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
         {orderedVisibleSections.length === 0 ? (
           <div className="max-w-xl mx-auto py-20 px-4 text-center text-stone-500">
             <p className="text-base font-semibold">
-              {lang === 'ml'
-                ? 'നിലവിൽ ദൃശ്യമായ വിഭാഗങ്ങൾ ഒന്നുമില്ല.'
-                : 'No viewer sections are currently active.'}
+              {t(
+                'no_sections_label',
+                'നിലവിൽ ദൃശ്യമായ വിഭാഗങ്ങൾ ഒന്നുമില്ല.',
+                'No viewer sections are currently active.'
+              )}
             </p>
           </div>
         ) : (
@@ -765,7 +802,7 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
               className="min-h-[48px] px-4 inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-extrabold text-sm shadow-sm active:scale-95"
             >
               <Phone className="w-4 h-4 shrink-0" />
-              <span>{lang === 'ml' ? 'വിളിക്കുക' : 'Call'}</span>
+              <span>{t('call_button_label', 'വിളിക്കുക', 'Call')}</span>
             </a>
           )}
         </div>

@@ -99,7 +99,13 @@ export const HeroBannerSection: React.FC<HeroBannerSectionProps> = ({
               <div className="w-full h-full bg-gradient-to-br from-emerald-800 to-teal-900" />
             )}
           </div>
-          <div className={`p-6 sm:p-10 flex flex-col justify-center gap-4 ${alignClass}`}>
+          <div className={`p-6 sm:p-10 flex flex-col ${
+            banner.verticalAlignment === 'top'
+              ? 'justify-start'
+              : banner.verticalAlignment === 'bottom'
+                ? 'justify-end'
+                : 'justify-center'
+          } gap-4 ${alignClass}`}>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-400/20 border border-emerald-300/30">
               <Sparkles className="w-3.5 h-3.5" />
               {liveBadge}
@@ -155,12 +161,19 @@ export const HeroBannerSection: React.FC<HeroBannerSectionProps> = ({
     );
   }
 
+  const verticalAlignClass =
+    banner.verticalAlignment === 'top'
+      ? 'items-start'
+      : banner.verticalAlignment === 'bottom'
+        ? 'items-end'
+        : 'items-center';
+
   // Overlay & Gradient full-width hero styles
   const mobileMinHeight = Math.min(banner.heightPx, 300);
 
   return (
     <section
-      className="relative w-full overflow-hidden flex items-center min-h-[var(--banner-mobile-h)] sm:min-h-[var(--banner-desktop-h)]"
+      className={`relative w-full overflow-hidden flex ${verticalAlignClass} min-h-[var(--banner-mobile-h)] sm:min-h-[var(--banner-desktop-h)]`}
       style={{
         ['--banner-mobile-h' as string]: `${mobileMinHeight}px`,
         ['--banner-desktop-h' as string]: `${banner.heightPx}px`,
