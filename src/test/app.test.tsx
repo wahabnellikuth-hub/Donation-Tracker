@@ -911,4 +911,73 @@ describe('Donor Display Settings, Section Ordering & Migrations', () => {
     expect(updatedCement?.collectedQty).toBe(425);
     expect(updatedCement?.collectedAmount).toBe(178500);
   });
+
+  it('includes an edited default contributor (e.g. con-5 changed to Bricks 3 loads) in Bricks 13 1/2 total', () => {
+    const state = createInitialAppState();
+    const bricksOnlyCategories = state.categories.map((c) =>
+      c.id === 'cat-bricks'
+        ? { ...c, targetQty: 13, collectedQty: 2.5, collectedAmount: 22500, unitPrice: 9000 }
+        : { ...c, collectedQty: 0, collectedAmount: 0 }
+    );
+
+    const bricksContributors = [
+      {
+        id: 'con-5',
+        categoryId: 'cat-bricks',
+        contributorName: 'കുഞ്ഞിമൂസ ഹാജി ഫാമിലി',
+        isAnonymous: false,
+        quantity: 3,
+        amount: 27000,
+        noteMl: '',
+        noteEn: '',
+        contributedAt: '2026-12-05T06:00:00.000Z',
+        isVerified: true,
+        createdAt: '2026-12-05T06:00:00.000Z',
+      },
+      {
+        id: 'con-1796532573260',
+        categoryId: 'cat-bricks',
+        contributorName: 'മാനു ഹാജി',
+        isAnonymous: false,
+        quantity: 8,
+        amount: 72000,
+        noteMl: '',
+        noteEn: '',
+        contributedAt: '2026-12-06T04:49:33.260Z',
+        isVerified: true,
+        createdAt: '2026-12-06T04:49:33.260Z',
+      },
+      {
+        id: 'con-1796532613173',
+        categoryId: 'cat-bricks',
+        contributorName: 'ഹനീഫ KM',
+        isAnonymous: false,
+        quantity: 2.5,
+        amount: 22500,
+        noteMl: '',
+        noteEn: '',
+        contributedAt: '2026-12-06T04:50:13.173Z',
+        isVerified: true,
+        syncedToCategory: true,
+        createdAt: '2026-12-06T04:50:13.173Z',
+      },
+    ];
+
+    render(
+      <MemoryRouter>
+        <PublicViewer
+          bundle={state.published}
+          projectInfo={state.projectInfo}
+          categories={bricksOnlyCategories}
+          contributors={bricksContributors}
+          lang="ml"
+        />
+      </MemoryRouter>
+    );
+
+    // 2.5 (stored synced) + 8 (unsynced) + 3 (edited con-5) = 13 1/2 loads, ₹1,21,500
+    expect(screen.getByTestId('collected-amount-spotlight')).toHaveTextContent('₹1,21,500');
+    expect(screen.getAllByText(/13 1\/2/).length).toBeGreaterThan(0);
+    expect(screen.getByText('പൂർത്തിയായി')).toBeInTheDocument();
+  });
 });

@@ -1,25 +1,26 @@
+import { DEFAULT_CONTRIBUTORS } from '../data/defaultState';
 import { Contributor, MaterialCategory } from '../types/tracker';
 import { roundQuantity } from './formatters';
 
-const DEFAULT_SEEDED_CONTRIBUTOR_IDS = new Set([
-  'con-1',
-  'con-2',
-  'con-3',
-  'con-4',
-  'con-5',
-  'con-6',
-  'con-7',
-  'con-8',
-  'con-9',
-  'con-10',
-  'con-11',
-  'con-12',
-]);
+const DEFAULT_SEEDED_SNAPSHOT = new Map(
+  DEFAULT_CONTRIBUTORS.map((c) => [
+    c.id,
+    {
+      categoryId: c.categoryId,
+      quantity: c.quantity,
+      amount: c.amount,
+    },
+  ])
+);
 
 export function isContributorSyncedToCategory(contributor: Contributor): boolean {
+  if (contributor.syncedToCategory === true) return true;
+  const seed = DEFAULT_SEEDED_SNAPSHOT.get(contributor.id);
+  if (!seed) return false;
   return (
-    contributor.syncedToCategory === true ||
-    DEFAULT_SEEDED_CONTRIBUTOR_IDS.has(contributor.id)
+    contributor.categoryId === seed.categoryId &&
+    contributor.quantity === seed.quantity &&
+    contributor.amount === seed.amount
   );
 }
 
