@@ -13,8 +13,9 @@ const DEFAULT_SEEDED_SNAPSHOT = new Map(
   ])
 );
 
-export function isContributorSyncedToCategory(contributor: Contributor): boolean {
-  if (contributor.syncedToCategory === true) return true;
+const LEGACY_PIECE_BASED_SEED_IDS = new Set(['con-3', 'con-10']);
+
+function isUnmodifiedLegacySeed(contributor: Contributor): boolean {
   const seed = DEFAULT_SEEDED_SNAPSHOT.get(contributor.id);
   if (!seed) return false;
   return (
@@ -22,6 +23,11 @@ export function isContributorSyncedToCategory(contributor: Contributor): boolean
     contributor.quantity === seed.quantity &&
     contributor.amount === seed.amount
   );
+}
+
+export function isContributorSyncedToCategory(contributor: Contributor): boolean {
+  if (contributor.syncedToCategory === true) return true;
+  return isUnmodifiedLegacySeed(contributor);
 }
 
 export function getEffectiveContributorAmount(
@@ -42,8 +48,9 @@ export function getEffectiveContributorAmount(
 }
 
 /**
- * Combines stored category totals with any verified contributors that were added
- * before automatic category syncing (so existing donors reflect in category & total views).
+ * Combines stored category totals with verified contributors so:
+ * 1) Unsynced donors are added on top of stored category totals, and
+ * 2) Effective category qty/amount never trails the sum of recorded verified donors.
  */
 export function getEffectiveCategories(
   categories: MaterialCategory[],
@@ -51,32 +58,54 @@ export function getEffectiveCategories(
 ): MaterialCategory[] {
   const catById = new Map(categories.map((c) => [c.id, c]));
   const extras = new Map<string, { qty: number; amt: number }>();
+  const verifiedTotals = new Map<string, { qty: number; amt: number }>();
 
   for (const c of contributors) {
-    if (!c.isVerified || !c.categoryId || isContributorSyncedToCategory(c)) {
-      continue;
-    }
+    if (!c.isVerified || !c.categoryId) continue;
     const cat = catById.get(c.categoryId);
     const qty = Math.max(0, c.quantity || 0);
     const amt = getEffectiveContributorAmount(c, cat);
-    if (qty === 0 && amt === 0) continue;
 
-    const current = extras.get(c.categoryId) ?? { qty: 0, amt: 0 };
+    // Exclude legacy unmodified piece-count brick demo entries from Load-based qty floors
+    const skipQtyFloor =
+      LEGACY_PIECE_BASED_SEED_IDS.has(c.id) && isUnmodifiedLegacySeed(c);
+    const currentVerified = verifiedTotals.get(c.categoryId) ?? { qty: 0, amt: 0 };
+    verifiedTotals.set(c.categoryId, {
+      qty: currentVerified.qty + (skipQtyFloor ? 0 : qty),
+      amt: currentVerified.amt + amt,
+    });
+
+    if (isContributorSyncedToCategory(c) || (qty === 0 && amt === 0)) {
+      continue;
+    }
+
+    const currentExtra = extras.get(c.categoryId) ?? { qty: 0, amt: 0 };
     extras.set(c.categoryId, {
-      qty: current.qty + qty,
-      amt: current.amt + amt,
+      qty: currentExtra.qty + qty,
+      amt: currentExtra.amt + amt,
     });
   }
 
-  if (extras.size === 0) return categories;
+  if (extras.size === 0 && verifiedTotals.size === 0) return categories;
 
   return categories.map((cat) => {
     const extra = extras.get(cat.id);
-    if (!extra) return cat;
+    const verified = verifiedTotals.get(cat.id);
+    if (!extra && !verified) return cat;
+
+    const withExtraQty = roundQuantity(cat.collectedQty + (extra?.qty ?? 0));
+    const withExtraAmt = Math.round(cat.collectedAmount + (extra?.amt ?? 0));
+    const nextQty = Math.max(0, withExtraQty, roundQuantity(verified?.qty ?? 0));
+    const nextAmt = Math.max(0, withExtraAmt, Math.round(verified?.amt ?? 0));
+
+    if (nextQty === cat.collectedQty && nextAmt === cat.collectedAmount) {
+      return cat;
+    }
+
     return {
       ...cat,
-      collectedQty: Math.max(0, roundQuantity(cat.collectedQty + extra.qty)),
-      collectedAmount: Math.max(0, Math.round(cat.collectedAmount + extra.amt)),
+      collectedQty: nextQty,
+      collectedAmount: nextAmt,
     };
   });
 }

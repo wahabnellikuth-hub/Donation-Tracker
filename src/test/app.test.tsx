@@ -980,4 +980,72 @@ describe('Donor Display Settings, Section Ordering & Migrations', () => {
     expect(screen.getAllByText(/13 1\/2/).length).toBeGreaterThan(0);
     expect(screen.getByText('പൂർത്തിയായി')).toBeInTheDocument();
   });
+
+  it('never shows public collected amount less than recorded verified donors even when stored category amount trails syncedToCategory donors', () => {
+    const state = createInitialAppState();
+    const staleCategories = state.categories.map((c) =>
+      c.id === 'cat-bricks'
+        ? { ...c, targetQty: 13, collectedQty: 3.5, collectedAmount: 31500, unitPrice: 9000 }
+        : { ...c, collectedQty: 0, collectedAmount: 0 }
+    );
+
+    const contributors = [
+      {
+        id: 'con-5',
+        categoryId: 'cat-bricks',
+        contributorName: 'കുഞ്ഞിമൂസ ഹാജി ഫാമിലി',
+        isAnonymous: false,
+        quantity: 3,
+        amount: 27000,
+        noteMl: '',
+        noteEn: '',
+        contributedAt: '2026-12-05T06:00:00.000Z',
+        isVerified: true,
+        syncedToCategory: true,
+        createdAt: '2026-12-05T06:00:00.000Z',
+      },
+      {
+        id: 'con-sync-part',
+        categoryId: 'cat-bricks',
+        contributorName: 'ഹനീഫ KM',
+        isAnonymous: false,
+        quantity: 3.5,
+        amount: 31500,
+        noteMl: '',
+        noteEn: '',
+        contributedAt: '2026-12-06T04:50:13.173Z',
+        isVerified: true,
+        syncedToCategory: true,
+        createdAt: '2026-12-06T04:50:13.173Z',
+      },
+      {
+        id: 'con-unsync-part',
+        categoryId: 'cat-bricks',
+        contributorName: 'മാനു ഹാജി',
+        isAnonymous: false,
+        quantity: 7,
+        amount: 63000,
+        noteMl: '',
+        noteEn: '',
+        contributedAt: '2026-12-06T04:49:33.260Z',
+        isVerified: true,
+        createdAt: '2026-12-06T04:49:33.260Z',
+      },
+    ];
+
+    render(
+      <MemoryRouter>
+        <PublicViewer
+          bundle={state.published}
+          projectInfo={state.projectInfo}
+          categories={staleCategories}
+          contributors={contributors}
+          lang="ml"
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByTestId('collected-amount-spotlight')).toHaveTextContent('₹1,21,500');
+    expect(screen.getAllByText(/13 1\/2/).length).toBeGreaterThan(0);
+  });
 });
