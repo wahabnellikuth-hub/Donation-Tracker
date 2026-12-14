@@ -16,6 +16,7 @@ import {
   ViewerSectionConfig,
 } from '../../types/tracker';
 import {
+  getCustomDonationsTotal,
   getEffectiveCategories,
   getEffectiveContributorAmount,
 } from '../../utils/collectionSync';
@@ -97,12 +98,13 @@ export const PublicViewer: React.FC<PublicViewerProps> = ({
       (acc, c) => acc + c.collectedAmount,
       0
     );
+    const customDonationsTotal = getCustomDonationsTotal(contributors);
     const paidAmount = contributors.reduce((acc, c) => {
       if (!c.isVerified || !c.isPaid) return acc;
       return acc + getEffectiveContributorAmount(c, categoryMap.get(c.categoryId));
     }, 0);
     const target = projectInfo.targetAmount > 0 ? projectInfo.targetAmount : totalEstimated;
-    const collected = totalCollectedFromCategories;
+    const collected = totalCollectedFromCategories + customDonationsTotal;
     const remaining = Math.max(0, target - collected);
     const pct = calcPercentage(collected, target);
     const latestUpdate = [

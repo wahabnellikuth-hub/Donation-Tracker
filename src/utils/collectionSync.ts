@@ -47,6 +47,13 @@ export function getEffectiveContributorAmount(
   return 0;
 }
 
+export function getCustomDonationsTotal(contributors: Contributor[]): number {
+  return contributors.reduce((sum, c) => {
+    if (!c.isVerified || c.categoryId) return sum;
+    return sum + getEffectiveContributorAmount(c);
+  }, 0);
+}
+
 /**
  * Combines stored category totals with verified contributors so:
  * 1) Unsynced donors are added on top of stored category totals, and

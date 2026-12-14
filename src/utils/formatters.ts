@@ -37,7 +37,12 @@ export function roundQuantity(value: number): number {
 }
 
 export function parseQuantityInput(raw: string): number | null {
-  const trimmed = raw.replace(/½/g, ' 1/2').replace(/\s+/g, ' ').trim();
+  const trimmed = raw
+    .replace(/¼/g, ' 1/4')
+    .replace(/½/g, ' 1/2')
+    .replace(/¾/g, ' 3/4')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (!trimmed) return null;
 
   // Mixed fraction like "1 1/2" or "1-1/2"
@@ -79,6 +84,17 @@ export function formatNumber(
   }).format(safe);
 }
 
+const FRACTION_LABELS: Array<[number, string]> = [
+  [0.25, '1/4'],
+  [0.5, '1/2'],
+  [0.75, '3/4'],
+];
+
+export function formatFractionLabel(frac: number): string | null {
+  const match = FRACTION_LABELS.find(([val]) => Math.abs(frac - val) < 0.001);
+  return match ? match[1] : null;
+}
+
 export function formatQuantity(
   value: number,
   mode: NumberFormatMode = 'indian'
@@ -86,9 +102,10 @@ export function formatQuantity(
   const safe = roundQuantity(value);
   if (safe === 0) return '0';
   const whole = Math.floor(safe);
-  const frac = safe - whole;
-  if (Math.abs(frac - 0.5) < 0.001) {
-    return whole === 0 ? '1/2' : `${formatNumber(whole, mode)} 1/2`;
+  const frac = roundQuantity(safe - whole);
+  const fracLabel = formatFractionLabel(frac);
+  if (fracLabel) {
+    return whole === 0 ? fracLabel : `${formatNumber(whole, mode)} ${fracLabel}`;
   }
   return formatNumber(safe, mode);
 }

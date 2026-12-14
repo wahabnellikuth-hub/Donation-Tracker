@@ -700,6 +700,8 @@ export function createDefaultTranslations(
     ['donors_total_label', 'സംഭാവകരിൽ നിന്ന്', 'From Donors', 'contributors'],
     ['paid_badge_label', 'നൽകി', 'Paid', 'contributors'],
     ['paid_cash_label', 'ലഭിച്ച ക്യാഷ്', 'Paid Cash', 'progress'],
+    ['custom_donation_label', 'പ്രത്യേക സംഭാവന', 'Custom Donation', 'contributors'],
+    ['custom_donation_tab', 'പ്രത്യേക സംഭാവനകൾ', 'Custom Donations', 'contributors'],
     ['no_sections_label', 'നിലവിൽ ദൃശ്യമായ വിഭാഗങ്ങൾ ഒന്നുമില്ല.', 'No viewer sections are currently active.', 'general'],
   ];
 

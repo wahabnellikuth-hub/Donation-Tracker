@@ -1,14 +1,32 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Check, Pencil, Plus, Save, Search, Trash2, X } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Download,
+  Pencil,
+  Plus,
+  Save,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Contributor, MaterialCategory, ProjectInfo } from '../../types/tracker';
 import {
+  getCustomDonationsTotal,
   getEffectiveCategories,
   getEffectiveContributorAmount,
 } from '../../utils/collectionSync';
 import {
+  buildCategoryWiseReportCsv,
+  buildContributorsCsv,
+  downloadCsvFile,
+} from '../../utils/exportCsv';
+import {
   calcPercentage,
   formatCurrency,
+  formatFractionLabel,
   formatQuantity,
   parseQuantityInput,
   roundQuantity,
@@ -18,9 +36,10 @@ function formatEditableQuantity(value: number): string {
   const safe = roundQuantity(value);
   if (safe === 0) return '0';
   const whole = Math.floor(safe);
-  const frac = safe - whole;
-  if (Math.abs(frac - 0.5) < 0.001) {
-    return whole === 0 ? '1/2' : `${whole} 1/2`;
+  const frac = roundQuantity(safe - whole);
+  const fracLabel = formatFractionLabel(frac);
+  if (fracLabel) {
+    return whole === 0 ? fracLabel : `${whole} ${fracLabel}`;
   }
   return String(safe);
 }
@@ -63,7 +82,7 @@ const QuantityField: React.FC<QuantityFieldProps> = ({
         inputMode="decimal"
         aria-label={label}
         value={draft}
-        placeholder={allowHalf ? 'e.g. 1/2, 1 1/2, or 5' : 'e.g. 1, 5, 10'}
+        placeholder={allowHalf ? 'e.g. 1/4, 1/2, 3/4, 1 1/2, or 5' : 'e.g. 1, 5, 10'}
         onChange={(e) => {
           const nextRaw = e.target.value;
           setDraft(nextRaw);
@@ -84,17 +103,34 @@ const QuantityField: React.FC<QuantityFieldProps> = ({
       />
       {allowHalf ? (
         <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+          {(
+            [
+              [0.25, '1/4'],
+              [0.5, '1/2'],
+              [0.75, '3/4'],
+            ] as const
+          ).map(([fracVal, fracLabel]) => (
+            <button
+              key={fracLabel}
+              type="button"
+              aria-label={`Set ${label} to ${fracLabel}`}
+              onClick={() => commitValue(fracVal)}
+              className={`px-2 py-0.5 rounded-md text-[11px] font-bold border transition ${
+                Math.abs(value - fracVal) < 0.001
+                  ? 'bg-emerald-700 text-white border-emerald-700'
+                  : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+              }`}
+            >
+              {fracLabel}
+            </button>
+          ))}
           <button
             type="button"
-            aria-label={`Set ${label} to 1/2`}
-            onClick={() => commitValue(0.5)}
-            className={`px-2 py-0.5 rounded-md text-[11px] font-bold border transition ${
-              Math.abs(value - 0.5) < 0.001
-                ? 'bg-emerald-700 text-white border-emerald-700'
-                : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
-            }`}
+            aria-label={`Add 1/4 to ${label}`}
+            onClick={() => commitValue(value + 0.25)}
+            className="px-2 py-0.5 rounded-md text-[11px] font-bold border bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
           >
-            1/2
+            + 1/4
           </button>
           <button
             type="button"
@@ -103,6 +139,15 @@ const QuantityField: React.FC<QuantityFieldProps> = ({
             className="px-2 py-0.5 rounded-md text-[11px] font-bold border bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
           >
             + 1/2
+          </button>
+          <button
+            type="button"
+            aria-label={`Subtract 1/4 from ${label}`}
+            disabled={value <= 0}
+            onClick={() => commitValue(Math.max(0, value - 0.25))}
+            className="px-2 py-0.5 rounded-md text-[11px] font-bold border bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100 disabled:opacity-40"
+          >
+            - 1/4
           </button>
           <button
             type="button"
@@ -323,6 +368,12 @@ export const MaterialCategoriesModule: React.FC = () => {
     });
   };
 
+  const handleExportCategories = () => {
+    const csv = buildCategoryWiseReportCsv(state.categories, state.contributors);
+    const dateTag = new Date().toISOString().slice(0, 10);
+    downloadCsvFile(`categories-contributors-${dateTag}.csv`, csv);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -333,14 +384,25 @@ export const MaterialCategoriesModule: React.FC = () => {
             for bricks, M-sand, or load-based donations.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={startNew}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"
-        >
-          <Plus className="w-4 h-4" />
-          Add Material Category
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportCategories}
+            aria-label="Export categories and contributors"
+            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white hover:bg-stone-50 border border-stone-300 text-stone-800 text-xs font-bold"
+          >
+            <Download className="w-4 h-4" />
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onClick={startNew}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"
+          >
+            <Plus className="w-4 h-4" />
+            Add Material Category
+          </button>
+        </div>
       </div>
 
       {editing && (
@@ -472,7 +534,7 @@ export const MaterialCategoriesModule: React.FC = () => {
                   }
                   className="w-4 h-4 accent-emerald-700"
                 />
-                Allow 1/2 (Half) Option (e.g. 1/2 {editing.unitMl || 'unit'})
+                Allow 1/4, 1/2, 3/4 Fractions (e.g. 1/4, 1/2, 3/4 {editing.unitMl || 'unit'})
               </label>
               <label className="inline-flex items-center gap-2 text-xs font-bold text-stone-800 cursor-pointer p-2.5 rounded-xl bg-stone-50 border border-stone-200">
                 <input
@@ -618,11 +680,36 @@ export const MaterialCategoriesModule: React.FC = () => {
                         <>
                           <button
                             type="button"
+                            aria-label={`Add 1/4 to ${cat.nameMl}`}
+                            onClick={() => adjustCollectedQty(cat, 0.25)}
+                            className="px-2 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-bold"
+                          >
+                            + 1/4
+                          </button>
+                          <button
+                            type="button"
                             aria-label={`Add 1/2 to ${cat.nameMl}`}
                             onClick={() => adjustCollectedQty(cat, 0.5)}
                             className="px-2 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-bold"
                           >
                             + 1/2
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Add 3/4 to ${cat.nameMl}`}
+                            onClick={() => adjustCollectedQty(cat, 0.75)}
+                            className="px-2 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-bold"
+                          >
+                            + 3/4
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Subtract 1/4 from ${cat.nameMl}`}
+                            disabled={cat.collectedQty < 0.25}
+                            onClick={() => adjustCollectedQty(cat, -0.25)}
+                            className="px-2 py-0.5 rounded-md bg-stone-50 hover:bg-stone-100 border border-stone-200 text-stone-700 text-[11px] font-bold disabled:opacity-35"
+                          >
+                            - 1/4
                           </button>
                           <button
                             type="button"
@@ -764,26 +851,41 @@ export const ContributorsModule: React.FC = () => {
   };
 
   const filteredContributors = state.contributors.filter((c) => {
-    if (categoryFilter !== 'all' && c.categoryId !== categoryFilter) return false;
+    if (categoryFilter === 'custom' && c.categoryId) return false;
+    if (categoryFilter !== 'all' && categoryFilter !== 'custom' && c.categoryId !== categoryFilter) {
+      return false;
+    }
     if (paidFilter === 'paid' && !c.isPaid) return false;
     if (paidFilter === 'offered' && c.isPaid) return false;
     const q = searchQuery.trim().toLowerCase();
     if (!q) return true;
-    const cat = catMap.get(c.categoryId);
+    const cat = c.categoryId ? catMap.get(c.categoryId) : undefined;
     return (
       c.contributorName.toLowerCase().includes(q) ||
       c.noteMl.toLowerCase().includes(q) ||
-      (cat?.nameMl.toLowerCase().includes(q) ?? false)
+      (cat?.nameMl.toLowerCase().includes(q) ?? 'custom donation'.includes(q))
     );
   });
 
-  const selectedCat = editing ? catMap.get(editing.categoryId) : undefined;
+  const selectedCat = editing && editing.categoryId ? catMap.get(editing.categoryId) : undefined;
   const verifiedContributorsTotal = state.contributors
     .filter((c) => c.isVerified)
-    .reduce((sum, c) => sum + getEffectiveContributorAmount(c, catMap.get(c.categoryId)), 0);
-  const overallCollectedTotal = getEffectiveCategories(state.categories, state.contributors)
-    .filter((c) => c.isActive)
-    .reduce((sum, c) => sum + c.collectedAmount, 0);
+    .reduce(
+      (sum, c) =>
+        sum + getEffectiveContributorAmount(c, c.categoryId ? catMap.get(c.categoryId) : undefined),
+      0
+    );
+  const overallCollectedTotal =
+    getEffectiveCategories(state.categories, state.contributors)
+      .filter((c) => c.isActive)
+      .reduce((sum, c) => sum + c.collectedAmount, 0) +
+    getCustomDonationsTotal(state.contributors);
+
+  const handleExportContributors = () => {
+    const csv = buildContributorsCsv(filteredContributors, state.categories);
+    const dateTag = new Date().toISOString().slice(0, 10);
+    downloadCsvFile(`contributors-${dateTag}.csv`, csv);
+  };
 
   return (
     <div className="space-y-5">
@@ -797,14 +899,24 @@ export const ContributorsModule: React.FC = () => {
             collecting list and total collection.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={startNew}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-xs"
-        >
-          <Plus className="w-4 h-4" />
-          Add Contributor
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportContributors}
+            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white hover:bg-stone-50 border border-stone-300 text-stone-800 text-xs font-bold shadow-xs"
+          >
+            <Download className="w-4 h-4" />
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onClick={startNew}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-xs"
+          >
+            <Plus className="w-4 h-4" />
+            Add Contributor
+          </button>
+        </div>
       </div>
 
       {/* Live Donor Contribution -> Total Collection Summary */}
@@ -853,6 +965,7 @@ export const ContributorsModule: React.FC = () => {
           className="px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white"
         >
           <option value="all">All Categories</option>
+          <option value="custom">Custom Donations (No Category)</option>
           {state.categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.nameMl}
@@ -917,10 +1030,19 @@ export const ContributorsModule: React.FC = () => {
               <div>
                 <label className="block text-xs font-bold text-stone-700 mb-1">Category</label>
                 <select
+                  aria-label="Contributor Category"
                   value={editing.categoryId}
-                  onChange={(e) => setEditing({ ...editing, categoryId: e.target.value })}
+                  onChange={(e) => {
+                    const nextCategoryId = e.target.value;
+                    setEditing({
+                      ...editing,
+                      categoryId: nextCategoryId,
+                      quantity: nextCategoryId ? (editing.quantity || 1) : 0,
+                    });
+                  }}
                   className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm"
                 >
+                  <option value="">Custom Donation (Not for any category)</option>
                   {state.categories.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.nameMl} ({c.unitMl})
@@ -929,7 +1051,11 @@ export const ContributorsModule: React.FC = () => {
                 </select>
               </div>
               <QuantityField
-                label={`Quantity (${selectedCat?.unitMl ?? 'Units'})`}
+                label={
+                  selectedCat
+                    ? `Quantity (${selectedCat.unitMl})`
+                    : 'Quantity (Optional for Custom)'
+                }
                 value={editing.quantity}
                 allowHalf={selectedCat?.allowHalf !== false}
                 unitLabel={selectedCat?.unitMl ?? ''}
@@ -1079,8 +1205,12 @@ export const ContributorsModule: React.FC = () => {
                 <div className="min-w-0">
                   <p className="font-bold text-stone-900 lang-ml">{c.contributorName}</p>
                   <p className="text-xs text-stone-600 mt-0.5 lang-ml">
-                    {cat ? cat.nameMl : '—'} • {formatQuantity(c.quantity, 'indian')}{' '}
-                    {cat?.unitMl ?? ''}
+                    {cat ? cat.nameMl : 'Custom Donation'}
+                    {c.quantity > 0
+                      ? ` • ${formatQuantity(c.quantity, 'indian')} ${cat?.unitMl ?? ''}`
+                      : c.noteMl
+                        ? ` • ${c.noteMl}`
+                        : ''}
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-1.5 shrink-0">
@@ -1208,10 +1338,18 @@ export const ContributorsModule: React.FC = () => {
                       </div>
                     </td>
                     <td className="py-3 px-4 text-xs font-semibold text-stone-700 lang-ml">
-                      {cat ? cat.nameMl : '—'}
+                      {cat ? (
+                        cat.nameMl
+                      ) : (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">
+                          Custom Donation
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 px-4">
-                      {formatQuantity(c.quantity, 'indian')} {cat?.unitMl ?? ''}
+                      {c.quantity > 0
+                        ? `${formatQuantity(c.quantity, 'indian')} ${cat?.unitMl ?? ''}`
+                        : '—'}
                     </td>
                     <td className="py-3 px-4 font-bold text-emerald-700">
                       {effectiveAmount > 0 ? formatCurrency(effectiveAmount, 'indian', 'en') : '—'}
@@ -1309,8 +1447,9 @@ export const CollectionSummaryModule: React.FC = () => {
   const active = getEffectiveCategories(state.categories, state.contributors).filter(
     (c) => c.isActive
   );
+  const customTotal = getCustomDonationsTotal(state.contributors);
   const totalEst = active.reduce((s, c) => s + c.estimatedBudget, 0);
-  const totalCol = active.reduce((s, c) => s + c.collectedAmount, 0);
+  const totalCol = active.reduce((s, c) => s + c.collectedAmount, 0) + customTotal;
 
   return (
     <div className="space-y-6">
@@ -1373,6 +1512,19 @@ export const CollectionSummaryModule: React.FC = () => {
                 </td>
               </tr>
             ))}
+            {customTotal > 0 && (
+              <tr>
+                <td className="py-3 px-4 font-semibold text-amber-900">
+                  Custom Donations (No Category)
+                </td>
+                <td className="py-3 px-4 text-right">—</td>
+                <td className="py-3 px-4 text-right font-bold text-emerald-700">
+                  {formatCurrency(customTotal, 'indian', 'en')}
+                </td>
+                <td className="py-3 px-4 text-right">—</td>
+                <td className="py-3 px-4 text-right">—</td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

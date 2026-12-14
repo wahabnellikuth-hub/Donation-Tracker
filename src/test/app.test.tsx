@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AdminDashboard } from '../components/admin/AdminDashboard';
@@ -18,6 +18,11 @@ import {
   parseQuantityInput,
 } from '../utils/formatters';
 import { applyContributorDeltaToCategories } from '../utils/collectionSync';
+import {
+  buildCategoryWiseReportCsv,
+  buildContributorsCsv,
+  buildFullAdminReportCsv,
+} from '../utils/exportCsv';
 
 describe('Formatters & Banner Scheduling', () => {
   it('formats Indian, Standard, and Compact currency accurately', () => {
@@ -45,6 +50,16 @@ describe('Formatters & Banner Scheduling', () => {
     expect(formatQuantity(1.5)).toBe('1 1/2');
     expect(formatQuantity(315.5, 'indian')).toBe('315 1/2');
     expect(formatQuantity(100, 'indian')).toBe('100');
+
+    expect(parseQuantityInput('1/4')).toBe(0.25);
+    expect(parseQuantityInput('3/4')).toBe(0.75);
+    expect(parseQuantityInput('2 3/4')).toBe(2.75);
+    expect(parseQuantityInput('¼')).toBe(0.25);
+    expect(parseQuantityInput('¾')).toBe(0.75);
+
+    expect(formatQuantity(0.25)).toBe('1/4');
+    expect(formatQuantity(0.75)).toBe('3/4');
+    expect(formatQuantity(2.75, 'indian')).toBe('2 3/4');
   });
 
   it('respects banner activation and schedule window', () => {
@@ -1144,5 +1159,150 @@ describe('Donor Display Settings, Section Ordering & Migrations', () => {
     const paidCashBox = screen.getByTestId('paid-cash-box');
     expect(paidCashBox).toHaveTextContent('ലഭിച്ച ക്യാഷ്');
     expect(paidCashBox).toHaveTextContent('₹42,000');
+  });
+
+  it('supports custom donations not tied to any category, 1/4 & 3/4 quick fractions, and admin CSV export', async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    sessionStorage.setItem('cmh_local_admin_session', 'true');
+
+    const createObjectUrlSpy = vi.fn(() => 'blob:mock-csv');
+    const revokeObjectUrlSpy = vi.fn();
+    const anchorClickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {});
+    Object.defineProperty(URL, 'createObjectURL', {
+      value: createObjectUrlSpy,
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      value: revokeObjectUrlSpy,
+      configurable: true,
+      writable: true,
+    });
+
+    render(
+      <AppProvider>
+        <MemoryRouter>
+          <AdminDashboard />
+        </MemoryRouter>
+      </AppProvider>
+    );
+
+    // 1. Admin top bar Export button triggers download cleanly
+    fireEvent.click(screen.getByRole('button', { name: 'Export report' }));
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
+
+    // 2. Add a 1/4 fraction donation and a Custom Donation (not for any category)
+    fireEvent.click(screen.getByRole('button', { name: 'Contributors' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Contributor' }));
+    let dialog = screen.getByRole('dialog', { name: 'Edit Contributor' });
+    fireEvent.change(within(dialog).getByPlaceholderText('Name in Malayalam or English'), {
+      target: { value: 'Quarter Donor' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Set Quantity .* to 1\/4/i }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save Contributor' }));
+    expect(screen.getAllByText(/1\/4 ചാക്ക്/).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Contributor' }));
+    dialog = screen.getByRole('dialog', { name: 'Edit Contributor' });
+    fireEvent.change(within(dialog).getByPlaceholderText('Name in Malayalam or English'), {
+      target: { value: 'Custom Fund Donor' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Contributor Category'), {
+      target: { value: '' },
+    });
+    const amountInput = within(dialog).getByRole('spinbutton');
+    fireEvent.change(amountInput, { target: { value: '5000' } });
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: /Paid/i }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save Contributor' }));
+
+    // Export CSV inside Contributors module also triggers download
+    fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(2);
+
+    // Overview total includes 1/4 Cement (+₹105) + ₹5,000 Custom Donation = ₹9,28,305
+    fireEvent.click(screen.getByRole('button', { name: 'Overview' }));
+    expect(await screen.findByText('₹9,28,305')).toBeInTheDocument();
+
+    // Verify CSV content helper includes Custom Donation, 1/4, and Paid status
+    const state = createInitialAppState();
+    const customContributor = {
+      id: 'con-custom-1',
+      categoryId: '',
+      contributorName: 'Custom Fund Donor',
+      isAnonymous: false,
+      quantity: 0,
+      amount: 5000,
+      noteMl: 'General plumbing help',
+      noteEn: 'General plumbing help',
+      contributedAt: '2026-12-14T10:00:00.000Z',
+      isVerified: true,
+      isPaid: true,
+      createdAt: '2026-12-14T10:00:00.000Z',
+    };
+    const quarterContributor = {
+      ...state.contributors[0],
+      id: 'con-quarter-1',
+      contributorName: 'Quarter Donor',
+      quantity: 0.25,
+      amount: 0,
+      isPaid: false,
+    };
+
+    const contributorsCsv = buildContributorsCsv(
+      [customContributor, quarterContributor],
+      state.categories
+    );
+    expect(contributorsCsv).toContain('Custom Donation');
+    expect(contributorsCsv).toContain('5000');
+    expect(contributorsCsv).toContain('Paid');
+    expect(contributorsCsv).toContain('1/4');
+
+    const fullCsv = buildFullAdminReportCsv(
+      state.projectInfo,
+      state.categories,
+      [customContributor, quarterContributor, ...state.contributors]
+    );
+    expect(fullCsv).toContain('PROJECT SUMMARY');
+    expect(fullCsv).toContain('CATEGORY SUMMARY (ALL CATEGORIES)');
+    expect(fullCsv).toContain('CATEGORY-WISE CONTRIBUTORS BREAKDOWN');
+    expect(fullCsv).toContain('ALL CONTRIBUTORS BASE');
+    expect(fullCsv).toContain('CATEGORY: സിമന്റ്');
+    expect(fullCsv).toContain('CATEGORY: Custom Donations (No Category)');
+
+    const categoryCsv = buildCategoryWiseReportCsv(state.categories, [
+      customContributor,
+      quarterContributor,
+    ]);
+    expect(categoryCsv).toContain('CATEGORY SUMMARY (ALL CATEGORIES)');
+    expect(categoryCsv).toContain('Quarter Donor');
+    expect(categoryCsv).toContain('Custom Fund Donor');
+
+    // Export CSV inside Material Categories also triggers download
+    fireEvent.click(screen.getByRole('button', { name: 'Material Categories' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Export categories and contributors' }));
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(3);
+
+    // Verify PublicViewer includes custom donation in total collected, paid cash, and Custom Donations filter tab
+    const viewer = render(
+      <MemoryRouter>
+        <PublicViewer
+          bundle={state.published}
+          projectInfo={state.projectInfo}
+          categories={state.categories}
+          contributors={[customContributor, quarterContributor]}
+          lang="ml"
+        />
+      </MemoryRouter>
+    );
+
+    const viewerScope = within(viewer.container);
+    expect(viewerScope.getByTestId('paid-cash-box')).toHaveTextContent('₹5,000');
+    fireEvent.click(viewerScope.getByRole('button', { name: 'പ്രത്യേക സംഭാവനകൾ' }));
+    expect(viewerScope.getByText('Custom Fund Donor')).toBeInTheDocument();
+    expect(viewerScope.queryByText('Quarter Donor')).not.toBeInTheDocument();
+    anchorClickSpy.mockRestore();
   });
 });

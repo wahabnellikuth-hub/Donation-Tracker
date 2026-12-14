@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
+  getCustomDonationsTotal,
   getEffectiveCategories,
   getEffectiveContributorAmount,
 } from '../../utils/collectionSync';
@@ -25,7 +26,9 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({ onNavigate }) =>
   const effectiveCats = getEffectiveCategories(state.categories, state.contributors);
   const catMap = new Map(effectiveCats.map((c) => [c.id, c]));
   const activeCats = effectiveCats.filter((c) => c.isActive);
-  const collectedTotal = activeCats.reduce((s, c) => s + c.collectedAmount, 0);
+  const collectedTotal =
+    activeCats.reduce((s, c) => s + c.collectedAmount, 0) +
+    getCustomDonationsTotal(state.contributors);
   const targetTotal = state.projectInfo.targetAmount;
   const pct = calcPercentage(collectedTotal, targetTotal);
   const activeSectionsCount = state.draft.sections.filter(

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   BarChart3,
+  Download,
   ExternalLink,
   Eye,
   FileText,
@@ -23,6 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { buildFullAdminReportCsv, downloadCsvFile } from '../../utils/exportCsv';
 import { AdminLogin } from './AdminLogin';
 import { BannerSettingsModule } from './BannerSettingsModule';
 import { CarouselSettingsModule, DonorSettingsModule } from './CarouselAndDonorModules';
@@ -108,6 +110,16 @@ export const AdminDashboard: React.FC = () => {
   if (!isAdminAuthenticated) {
     return <AdminLogin />;
   }
+
+  const handleExportReport = () => {
+    const csv = buildFullAdminReportCsv(
+      state.projectInfo,
+      state.categories,
+      state.contributors
+    );
+    const dateTag = new Date().toISOString().slice(0, 10);
+    downloadCsvFile(`donation-report-${dateTag}.csv`, csv);
+  };
 
   const renderContent = () => {
     switch (activeTab) {
@@ -269,6 +281,16 @@ export const AdminDashboard: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleExportReport}
+              aria-label="Export report"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 text-xs font-bold"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Export</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setActiveTab('preview-publish')}

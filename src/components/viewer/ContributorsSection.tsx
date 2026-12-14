@@ -61,7 +61,9 @@ export const ContributorsSection: React.FC<ContributorsSectionProps> = ({
       list = list.filter((c) => !c.isAnonymous);
     }
 
-    if (selectedCategoryId !== 'all') {
+    if (selectedCategoryId === 'custom') {
+      list = list.filter((c) => !c.categoryId);
+    } else if (selectedCategoryId !== 'all') {
       list = list.filter((c) => c.categoryId === selectedCategoryId);
     }
 
@@ -152,9 +154,26 @@ export const ContributorsSection: React.FC<ContributorsSectionProps> = ({
     processedContributors.length > 0 &&
     filteredDonorStats.totalAmount > 0;
 
+  const hasCustomDonations = useMemo(
+    () =>
+      contributors.some(
+        (c) =>
+          c.isVerified &&
+          !c.categoryId &&
+          (donorSettings.showAnonymous || !c.isAnonymous)
+      ),
+    [contributors, donorSettings.showAnonymous]
+  );
+
   const renderContributorRow = (c: Contributor) => {
-    const cat = categoryMap.get(c.categoryId);
-    const catName = cat ? (lang === 'ml' ? cat.nameMl : cat.nameEn) : '';
+    const cat = c.categoryId ? categoryMap.get(c.categoryId) : undefined;
+    const isCustom = !c.categoryId;
+    const catName = cat
+      ? lang === 'ml'
+        ? cat.nameMl
+        : cat.nameEn
+      : (lang === 'ml' ? c.noteMl : c.noteEn) ||
+        t('custom_donation_label', 'പ്രത്യേക സംഭാവന', 'Custom Donation');
     const unit = cat ? (lang === 'ml' ? cat.unitMl : cat.unitEn) : '';
     const effectiveAmount = getEffectiveContributorAmount(c, cat);
     const isPaid = Boolean(c.isPaid);
@@ -187,7 +206,7 @@ export const ContributorsSection: React.FC<ContributorsSectionProps> = ({
               {t('paid_badge_label', 'നൽകി', 'Paid')}
             </span>
           )}
-          {catName && selectedCategoryId === 'all' && (
+          {catName && (selectedCategoryId === 'all' || isCustom) && (
             <span className="text-[11px] font-medium text-stone-500 whitespace-nowrap">
               {catName}
             </span>
@@ -238,6 +257,20 @@ export const ContributorsSection: React.FC<ContributorsSectionProps> = ({
             {lang === 'ml' ? cat.nameMl : cat.nameEn}
           </button>
         ))}
+        {hasCustomDonations && (
+          <button
+            type="button"
+            aria-pressed={selectedCategoryId === 'custom'}
+            onClick={() => setSelectedCategoryId('custom')}
+            className={`shrink-0 min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+              selectedCategoryId === 'custom'
+                ? 'bg-emerald-700 text-white shadow-sm'
+                : 'bg-white text-stone-700 border border-stone-200 hover:bg-stone-100'
+            }`}
+          >
+            {t('custom_donation_tab', 'പ്രത്യേക സംഭാവനകൾ', 'Custom Donations')}
+          </button>
+        )}
       </div>
 
       {/* Contributors single-column line-by-line list */}
